@@ -26,7 +26,9 @@ latest = common.latest_classifications(data).set_index("patient_id")
 reviews = data["reviews"].set_index("patient_id")
 
 # --- which patient, and where they sit in the worklist ---------------------------
-pending = common.worklist(data, practice, include_monitor=True)
+# Opened from the worklist, the scope is exactly what the GP saw there; opened from the menu, it is the
+# default worklist (no "monitor", no completed), falling back to everything if that is empty.
+pending = common.worklist(data, practice)
 scope = [p for p in st.session_state.get("review_scope", []) if p in latest.index] or list(pending.get("patient_id", []))
 if not scope:
     scope = list(common.worklist(data, practice, include_monitor=True, include_done=True).get("patient_id", []))
@@ -77,7 +79,7 @@ st.caption(
     f"{p['sex'].capitalize()}, {p['age']} · {p['trust']} Trust · {p['gp_practice']} · on the waiting list since "
     f"{p['date_added']} · checks in by {p['channel']} · synthetic record"
 )
-m = st.columns(5)
+m = st.columns(3) + st.columns(3)  # two rows of three, so every box has room at the larger text size
 m[0].metric("Weeks waited", int(p["weeks_waited"]))
 m[1].metric("Status", common.STATUS_SHORT[cur["status"]], help=common.STATUS_LABELS[cur["status"]])
 m[2].metric("Deterioration", "—" if ev.deterioration_index is None else f"{ev.deterioration_index:.0f}/100")
@@ -85,6 +87,7 @@ m[3].metric("Overall score", "—" if ev.latest_composite is None else f"{ev.lat
             delta=None if ev.composite_change is None else f"{ev.composite_change:+.0f} since first",
             delta_color="inverse")
 m[4].metric("Trend (per 4 weeks)", "—" if ev.slope is None else f"{ev.slope:+.1f}", delta_color="off")
+m[5].metric("GP review", reviews.at[pid, "status"].capitalize() if pid in reviews.index else "Not flagged")
 
 if cur["status"] == sc.URGENT_SELF_REFER:
     st.error(
@@ -119,9 +122,9 @@ with right:
             format_func=lambda k: adv.GP_ACTIONS[k], placeholder="Optional",
         )
         note = st.text_area("Note (optional)", height=80, placeholder="e.g. Spoke to patient; pain worse at night.")
-        b1, b2 = st.columns(2)
-        save = b1.form_submit_button("Save", width="stretch")
-        save_next = b2.form_submit_button("Save and next →", type="primary", width="stretch")
+        # Stacked full width so the labels fit at the larger text size; the usual action comes first.
+        save_next = st.form_submit_button("Save and next →", type="primary", width="stretch")
+        save = st.form_submit_button("Save and stay", width="stretch")
     if save or save_next:
         if decision is None and not extra:
             st.error("Choose an outcome, or something you've done, before saving.")
@@ -136,7 +139,7 @@ with right:
 # --- evidence ---------------------------------------------------------------------------
 st.markdown("#### Evidence")
 rc_domains = [k for k, d in bank.domains.items() if d.reliable_change]
-c1, c2 = st.columns(2)
+c1, c2 = st.columns(2, gap="large")
 with c1:
     pts = hist[hist["composite"].notna()]
     fig = go.Figure()

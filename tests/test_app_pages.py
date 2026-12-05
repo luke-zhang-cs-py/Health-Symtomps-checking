@@ -74,7 +74,7 @@ def test_gp_confirms_then_moves_to_next_patient():
 
 def test_saving_without_a_choice_shows_an_error():
     at = open_page(REVIEW)
-    button(at, "Save").click().run()
+    button(at, "Save and stay").click().run()
     assert any("Choose an outcome" in e.value for e in at.error)
     assert not at.session_state["gp_actions"] if "gp_actions" in at.session_state else True
 
@@ -103,7 +103,7 @@ def test_acted_on_patients_leave_the_worklist():
     before = list(at.dataframe[0].value["Patient"])
     at.switch_page(REVIEW).run()
     next(r for r in at.radio if r.label == "Outcome").set_value("confirmed")
-    button(at, "Save").click().run()
+    button(at, "Save and stay").click().run()
     at.switch_page(WORKLIST).run()
     after = list(at.dataframe[0].value["Patient"])
     assert pid not in after and len(after) == len(before) - 1
