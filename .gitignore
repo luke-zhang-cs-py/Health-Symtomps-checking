@@ -27,3 +27,6 @@ data/*
 
 # Personal Claude Code launch config (absolute paths)
 .claude/launch.json
+
+# GitHub Pages build output (scripts/build_site.py)
+_site/
