@@ -117,7 +117,15 @@ footer:not(.gov-footer), [data-testid="stStatusWidget"] {
   position: absolute !important; top: 60px; left: 0; right: 0; height: 59px; padding: 0 __GUTTER__ !important;
   display: flex; align-items: stretch; background: transparent !important;
 }
-[data-testid="stTopNav"] { align-items: stretch !important; gap: 0 !important; height: 59px; margin: 0 !important; padding: 0 !important; }
+/* stTopNav in Streamlit 1.68; the in-browser build's older Streamlit only has the .rc-overflow strip */
+[data-testid="stTopNav"], [data-testid="stToolbar"] .rc-overflow {
+  align-items: stretch !important; gap: 0 !important; height: 59px; margin: 0 !important; padding: 0 !important; flex: 1 1 auto !important;
+}
+[data-testid="stToolbar"] .rc-overflow > div, [data-testid="stToolbar"] .rc-overflow > div > div { margin: 0 !important; padding: 0 !important; }
+/* The older build keeps a 200px slot for the (hidden) toolbar menu, which squeezes the links */
+[data-testid="stToolbar"] > div > div:has([data-testid="stMainMenu"]), [data-testid="stToolbar"] > div > div:has([data-testid="stToolbarActions"]) { display: none !important; }
+/* Navigation links are never underlined until hovered, as in govuk-service-navigation */
+[data-testid="stHeader"] a, [data-testid="stSidebar"] a, [data-testid="stTopNavPopover"] a { text-decoration: none !important; }
 [data-testid="stTopNav"] > div, [data-testid="stTopNav"] > div > div { margin: 0 !important; padding: 0 !important; }
 /* govuk-service-navigation__item / __link */
 [data-testid="stHeader"] [data-testid="stTopNavLink"], [data-testid="stHeader"] [data-testid="stTopNavSection"] {

@@ -57,7 +57,21 @@
       const manifest = await (await fetch(BASE + "files.json", { cache: "no-cache" })).json();
       const files = {};
       for (const path of manifest.files) files[path] = { url: BASE + path };
-      root.innerHTML = "";
+      // Start the app in a hidden layer and keep the loading screen up until the first page has drawn
+      // (otherwise visitors see Streamlit's own dark loading skeleton for 20-60 seconds).
+      const app = document.createElement("div");
+      app.style.cssText = "position:absolute;inset:0;visibility:hidden";
+      root.appendChild(app);
+      const reveal = () => {
+        app.style.visibility = "visible";
+        document.getElementById("loading")?.remove();
+        observer.disconnect();
+      };
+      const observer = new MutationObserver(() => {
+        if (app.querySelector('.gov-phase, [data-testid="stException"]')) reveal();
+      });
+      observer.observe(app, { childList: true, subtree: true });
+      setTimeout(reveal, 120000);  // never hide the app for more than two minutes
       mount(
         {
           entrypoint: manifest.entrypoint,
@@ -69,7 +83,7 @@
             "theme.base": "light",
             "theme.primaryColor": "#1d70b8",
             "theme.backgroundColor": "#ffffff",
-            "theme.secondaryBackgroundColor": "#f3f2f1",
+            "theme.secondaryBackgroundColor": "#f3f3f3",
             "theme.textColor": "#0b0c0c",
             "theme.font": "sans serif",
             "theme.baseFontSize": 19,
@@ -81,7 +95,7 @@
             "theme.dataframeBorderColor": "#cecece",
           },
         },
-        root,
+        app,
       );
     } catch (err) {
       document.getElementById("loading").insertAdjacentHTML(
