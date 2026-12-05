@@ -50,7 +50,8 @@ Then open a Pull Request (PR) on GitHub.
 | GP page | `app/pages/2_GP_Summary.py` | _name_ |
 | Equity dashboard | `app/pages/3_Equity_Dashboard.py` | _name_ |
 | Simulation | `app/pages/4_Simulation.py`, `waitwatch/simulation.py` | _name_ |
-| Docs / pitch | `README.md`, `docs/`, `app/Home.py` | _name_ |
+| Health check | `app/pages/0_Health_Check.py`, `app/pages/5_Health_Check_Reports.py`, `waitwatch/health_check.py`, `config/conditions.yaml` | _name_ |
+| Docs / pitch | `README.md`, `docs/`, `app/Home.py`, `app/overview.py` | _name_ |
 
 Core logic (`waitwatch/scoring.py`, `waitwatch/question_bank.py`, `waitwatch/synthetic.py`, `waitwatch/flagging.py`, `config/settings.yaml`) is shared. Changes there need a reviewer who isn't the author **and** a heads-up in the team chat, because every page depends on it.
 

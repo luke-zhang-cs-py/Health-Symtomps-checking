@@ -10,14 +10,15 @@
 
 **Problem.** People can wait a long time for planned treatment, and some get much worse while they wait. Nobody routinely asks how they are, so decline is noticed late or not at all.
 
-**What we built.**
+**What we built.** The app has two tabs: **For patients** and **For GPs**.
 
-1. **Patient check-in** for five specialties (orthopaedics, ENT, ophthalmology, gynaecology, gastroenterology), by web or SMS, in English or Polish. Red-flag questions come first, then an 8-item core module and 3–5 specialty questions, all defined in [`config/questionnaire.yaml`](config/questionnaire.yaml). Adding a specialty needs YAML only.
-2. **Red-flag override**: any "yes" tells the patient *"Contact your GP today or call 999 / go to ED if severe."* at once and skips all other scoring. It's hard-coded and can't be switched off by config.
-3. **Deterministic scoring engine** ([`waitwatch/scoring.py`](waitwatch/scoring.py)): per-domain reliable change index, trend slope, functional impact and medication combine into a 0–100 deterioration index. Contradictory or implausible answers go to a person first. No AI. Explained in [`docs/scoring_algorithm.md`](docs/scoring_algorithm.md).
-4. **GP summary**: a ranked review queue (deterioration, then weeks waited; deprivation is never an input), with the reasons for every decision, RCI per domain and the trend.
-5. **Equity dashboard**: response, classifications, flag rate and GP confirmation rate by deprivation quintile and by specialty.
-6. **Simulation**: 20,000 synthetic orthopaedic patients over two years, comparing check-ins ON and OFF, with sliders and a sensitivity grid. It still uses the original 0–48 rules (see Status).
+1. **Health check (for anyone)**: a 7-part survey covering a 0–10 pain slider, age/gender/weight/height, prior conditions, activity/smoking/alcohol, symptoms and their effect on work and life, how long it has lasted, and extra notes. It returns a simple report with a **severity score out of 100**, what to do next, and the **top 3 possible conditions** to ask about. Red-flag symptoms (e.g. chest pain) trigger an urgent warning. The GP tab lists every report, most severe first. All rule-based; see [`docs/health_check.md`](docs/health_check.md).
+2. **Waiting-list check-in** for five specialties (orthopaedics, ENT, ophthalmology, gynaecology, gastroenterology), by web or SMS, in English or Polish. Red-flag questions come first, then an 8-item core module and 3–5 specialty questions, all defined in [`config/questionnaire.yaml`](config/questionnaire.yaml). Adding a specialty needs YAML only.
+3. **Red-flag override**: any "yes" tells the patient *"Contact your GP today or call 999 / go to ED if severe."* at once and skips all other scoring. It's hard-coded and can't be switched off by config.
+4. **Deterministic scoring engine** ([`waitwatch/scoring.py`](waitwatch/scoring.py)): per-domain reliable change index, trend slope, functional impact and medication combine into a 0–100 deterioration index. Contradictory or implausible answers go to a person first. No AI. Explained in [`docs/scoring_algorithm.md`](docs/scoring_algorithm.md).
+5. **Waiting-list flags (GP)**: a ranked review queue (deterioration, then weeks waited; deprivation is never an input), with the reasons for every decision, RCI per domain and the trend.
+6. **Equity dashboard**: response, classifications, flag rate and GP confirmation rate by deprivation quintile and by specialty.
+7. **Simulation**: 20,000 synthetic orthopaedic patients over two years, comparing check-ins ON and OFF, with sliders and a sensitivity grid. It still uses the original 0–48 rules (see Status).
 
 **The guardrail that matters:** *a flag never changes anyone's place on the hospital waiting list.* It only puts the patient on their GP's review list, marked pending, confirmed or not confirmed.
 
@@ -53,9 +54,12 @@ python -m http.server -d _site 8000     # ...and preview it at http://localhost:
 
 ### A 2-minute demo
 
-1. **Patient check-in**: pick a specialty and a demo patient. Answer the red flag "No", then answer every question at the worst level and send. A huge sudden change goes to a *human check* first (implausible jump). Send the same answers again and the patient is **flagged**. Then try answering a red flag "Yes". Try **Polski** and the **SMS** tab.
-2. **GP summary**: the patient you just flagged is in the ranked queue, marked *(new)*. Read the reasons, the RCI per domain and the trend line, then click **Confirm deterioration**.
-3. **Equity dashboard**: classifications and confirmation rate by quintile and specialty, and what the patterns might mean.
+The navigation bar at the top has an **Overview** page, a **For patients** menu and a **For GPs** menu.
+
+1. **Health check** (For patients): click **Fill in example answers**, then **See my report**. You get a severity score out of 100, next steps and the top 3 possible conditions. Then open **Health check reports** (For GPs): your report is in the list next to three synthetic ones. The red-flag example (chest tightness) is at the top.
+2. **Waiting-list check-in** (For patients): pick a specialty and a demo patient. Answer the red flag "No", then answer every question at the worst level and send. A huge sudden change goes to a *human check* first (implausible jump). Send the same answers again and the patient is **flagged**. Then try answering a red flag "Yes". Try **Polski** and the **SMS** tab.
+3. **Waiting-list flags** (For GPs): the patient you just flagged is in the ranked queue, marked *(new)*. Read the reasons, the RCI per domain and the trend line, then click **Confirm deterioration**.
+4. **Equity dashboard** (For GPs): classifications and confirmation rate by quintile and specialty, and what the patterns might mean.
 4. **Simulation**: move the sliders (try halving the response rate) and look at the sensitivity grid.
 
 Anything you submit lives only in your browser session. Use "Reset demo" on the Patient page to start again.
@@ -64,27 +68,33 @@ Anything you submit lives only in your browser session. Use "Reset demo" on the 
 
 ```
 app/
-  Home.py                    landing page + pitch story
-  common.py                  shared page helpers (data, chart labels, EN/PL text)
+  Home.py                    entry point: top navigation with "For patients" and "For GPs" tabs
+  overview.py                start page: both patient services and the GP tools
+  common.py                  shared page helpers (data, chart labels, EN/PL text, health-check report)
   govstyle.py                public-sector look: header, phase banner, footer, CSS
+  pages/0_Health_Check.py    health-check survey + report (patients)
+  pages/5_Health_Check_Reports.py  every health-check report, most severe first (GPs)
   pages/1_Patient_Checkin.py web form + simulated SMS, EN/PL
-  pages/2_GP_Summary.py      ranked GP review queue + one page per patient
+  pages/2_GP_Summary.py      waiting-list flags: ranked GP review queue + one page per patient
   pages/3_Equity_Dashboard.py
   pages/4_Simulation.py
 waitwatch/                   all logic lives here (no Streamlit), so it can be tested
   question_bank.py           loads and validates config/questionnaire.yaml
   scoring.py                 v2 deterministic scoring engine: no ML, no LLM
+  health_check.py            health-check severity score (0–100) + top 3 possible conditions, rule-based
   synthetic.py               seeded synthetic patient generators (+ NISRA specialty-mix reader)
   questionnaire.py           v1 placeholder 12-item questionnaire, 0–48 (used by the simulation)
   flagging.py                v1 rules (used by the simulation)
   simulation.py              two-year forward simulation, check-ins ON vs OFF
   config.py                  loads config/settings.yaml
 config/questionnaire.yaml    the question bank: domains, core + specialty modules, red flags
+config/conditions.yaml       health-check symptom list and possible-conditions table
 config/settings.yaml         every other tunable number
 docs/
   overview.md                project overview
   scoring_algorithm.md       the v2 engine step by step, with a worked example (for the pitch Q&A)
   questionnaire_design.md    every question, its domain and what it is modelled on
+  health_check.md            how the health check scores answers and picks possible conditions
   flagging_logic.md          the v1 rules (still used by the simulation)
   assumptions.md             every assumption, its value and its source
 site/index.html              GitHub Pages page that runs the app in the browser (stlite)
@@ -112,6 +122,8 @@ data/                        generated files (gitignored except data/sample/)
 | Area | State |
 |---|---|
 | [Live demo on GitHub Pages](https://luke-zhang-cs-py.github.io/Health-Symtomps-checking/) | ✅ deploys on every merge to `main` |
+| Health check survey, report and GP list + tests | ✅ working prototype |
+| Clinician review of the health-check conditions table | ❌ TODO, see `docs/health_check.md` |
 | Multi-specialty question bank + v2 scoring engine + tests | ✅ done |
 | Synthetic generators (multi-specialty with NISRA mix; orthopaedic) + tests | ✅ done |
 | Patient / GP / Equity / Simulation pages | ✅ working prototype |

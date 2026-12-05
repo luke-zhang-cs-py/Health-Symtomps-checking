@@ -188,14 +188,16 @@ def footer() -> None:
     </div>
     <div>
       <h2>About this prototype</h2>
-      <p>{SERVICE_NAME} shows how patients on hospital waiting lists could tell the health service how they are
-      doing while they wait. A flag never changes anyone's place on the waiting list.</p>
+      <p>{SERVICE_NAME} shows how anyone could check their symptoms and get a simple report, and how patients on
+      hospital waiting lists could tell the health service how they are doing while they wait. A flag never
+      changes anyone's place on the waiting list.</p>
       <p>Every number on this site is synthetic or a placeholder.</p>
     </div>
     <div>
       <h2>Support links</h2>
       <p><a href="{SOURCE_URL}" target="_blank" rel="noopener">Source code on GitHub</a></p>
-      <p><a href="{SOURCE_URL}/blob/main/docs/flagging_logic.md" target="_blank" rel="noopener">How flagging works</a></p>
+      <p><a href="{SOURCE_URL}/blob/main/docs/health_check.md" target="_blank" rel="noopener">How the health check works</a></p>
+      <p><a href="{SOURCE_URL}/blob/main/docs/scoring_algorithm.md" target="_blank" rel="noopener">How waiting-list scoring works</a></p>
       <p><a href="{SOURCE_URL}/blob/main/docs/assumptions.md" target="_blank" rel="noopener">Assumptions and placeholders</a></p>
     </div>
   </div>

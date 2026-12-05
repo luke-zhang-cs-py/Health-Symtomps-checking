@@ -31,6 +31,7 @@ import govstyle  # noqa: E402
 
 from waitwatch import flagging as fl  # noqa: E402  (review statuses: pending / confirmed / not confirmed)
 from waitwatch import scoring as sc  # noqa: E402
+from waitwatch import health_check as hc  # noqa: E402
 from waitwatch.config import load_settings  # noqa: E402
 from waitwatch.question_bank import QuestionBank, load_question_bank  # noqa: E402
 from waitwatch.synthetic import classifications_frame, classify_patient_history, generate_multispecialty_dataset  # noqa: E402
@@ -83,13 +84,18 @@ def scoring_rules() -> sc.ScoringRules:
     return sc.ScoringRules.from_settings(settings())
 
 
-def page_header(title: str, subtitle: str | None = None) -> None:
-    """Set the page title and show the service header and prototype banner that every page carries."""
+def page_header(title: str, subtitle: str | None = None, notice: str | None = None) -> None:
+    """Set the page title and show the service header and prototype banner that every page carries.
+
+    `notice` adds a page-specific information box under the title (used by the health-check pages).
+    """
     st.set_page_config(page_title=f"{title} · WaitWatch NI (prototype)", page_icon="🩺", layout="wide")
     govstyle.header()
     st.title(title)
     if subtitle:
         st.html(f'<p class="gov-lead">{subtitle}</p>')
+    if notice:
+        st.info(notice)
 
 
 def page_footer() -> None:
@@ -246,6 +252,116 @@ def gp_queue(data: dict) -> list[sc.QueueEntry]:
         if review_status.get(r.patient_id, fl.REVIEW_PENDING) == fl.REVIEW_PENDING
     ]
     return sc.review_queue_rank(entries)
+
+
+# ---------------------------------------------------------------------------
+# Health check: reports submitted on the patient survey in this session
+# ---------------------------------------------------------------------------
+
+HEALTH_NOTICE = (
+    "**Prototype, not medical advice.** In this prototype, use the example answers or made-up details rather than "
+    "your own. Answers stay in this browser tab: they aren't saved or sent anywhere, and they're gone when you "
+    "close it."
+)
+BAND_STYLE = {"mild": st.success, "moderate": st.info, "significant": st.warning, "severe": st.error}
+BAND_COLOR = {"mild": "green", "moderate": "blue", "significant": "orange", "severe": "red"}
+
+
+def add_health_report(report: hc.Report) -> None:
+    """Keep a submitted health check for this browser session so the GP view can show it."""
+    st.session_state.setdefault("health_reports", []).append(
+        {"who": f"Submitted in this session #{len(st.session_state['health_reports']) + 1}", "live": True, "report": report}
+    )
+
+
+def health_reports() -> list[dict]:
+    """This session's health checks (newest first), then the synthetic demo ones."""
+    live = list(reversed(st.session_state.get("health_reports", [])))
+    demo = [{"who": who, "live": False, "report": hc.score(a, settings())} for who, a in hc.DEMO_SUBMISSIONS]
+    return live + demo
+
+
+def show_health_report(r: hc.Report, key: str) -> None:
+    """Render a health-check report: score, next steps, key facts and the top 3 possible conditions."""
+    for msg in r.urgent:
+        st.error(f"**Urgent:** {msg}", icon="🚨")
+
+    c1, c2 = st.columns([1, 2])
+    with c1:
+        st.metric("Severity score", f"{r.score}/100")
+        st.markdown(f":{BAND_COLOR[r.band]}-badge[{hc.BAND_LABELS[r.band]}]")
+        st.progress(r.score / 100)
+    with c2:
+        BAND_STYLE[r.band](f"**{hc.BAND_LABELS[r.band]}. What to do next:** {r.advice}")
+
+    a = r.answers
+    left, right = st.columns(2)
+    with left:
+        st.markdown("##### Key information")
+        prior = [hc.catalog()["prior_conditions"][k] for k in a.prior_conditions]
+        if a.other_conditions.strip():
+            prior.append(a.other_conditions.strip())
+        st.markdown(
+            "\n".join(
+                [
+                    f"- **Pain:** {a.pain}/10 · **How long:** {hc.DURATION[a.duration]}",
+                    f"- **Daily life:** {hc.IMPACT[a.impact]}",
+                    f"- **Age:** {a.age} · **Gender:** {a.gender} · **BMI:** {r.bmi if r.bmi else 'not given'}",
+                    f"- **Prior conditions:** {', '.join(prior) if prior else 'none'}",
+                    f"- **Lifestyle:** {hc.ACTIVITY[a.activity].split(' (')[0]}; "
+                    f"{hc.SMOKING[a.smoking].lower()}; alcohol: {hc.ALCOHOL[a.alcohol].split(' (')[0].lower()}",
+                    f"- **Symptoms:** {', '.join(r.symptoms) if r.symptoms else 'none listed'}",
+                ]
+            )
+        )
+        if r.symptoms_from_text:
+            st.caption("Picked up from what you wrote: " + ", ".join(r.symptoms_from_text))
+        for label, text in [
+            ("Effect on work and life", a.impact_details),
+            ("Symptoms in your words", a.other_symptoms),
+            ("Other habits", a.other_habits),
+            ("Notes", a.notes),
+        ]:
+            if text.strip():
+                st.markdown(f"**{label}:** {text.strip()}")
+    with right:
+        st.markdown("##### How the score adds up")
+        mx = settings()["health_check"]["max_points"]
+        names = {"pain": "Pain", "symptoms": "Symptoms", "impact": "Effect on daily life", "duration": "How long",
+                 "risk": "Risk factors"}
+        st.dataframe(
+            pd.DataFrame(
+                [{"Part": names[k], "Points": v, "Out of": mx[k]} for k, v in r.parts.items()]
+            ),
+            hide_index=True,
+            width="stretch",
+        )
+        if r.red_flags and r.score > sum(r.parts.values()):
+            st.caption(f"Raised to {r.score} because of: {', '.join(r.red_flags).lower()}.")
+        if r.risk_factors:
+            st.caption("Risk factors counted: " + ", ".join(r.risk_factors))
+
+    st.markdown("##### Top 3 possible conditions to ask about")
+    if not r.conditions:
+        st.write("Not enough information to suggest any. Please speak to a pharmacist or your GP practice.")
+    cols = st.columns(3)
+    for col, (i, c) in zip(cols, enumerate(r.conditions, 1)):
+        with col.container(border=True):
+            st.markdown(f"**{i}. {c.name}**")
+            st.progress(c.match, text=f"{round(c.match * 100)}% match")
+            st.write(c.about)
+            st.markdown(f"**Who to see:** {c.see}")
+            for reason in c.reasons:
+                st.caption(reason)
+
+    st.download_button(
+        "Download this report",
+        hc.report_text(r),
+        file_name="health-check-report.md",
+        mime="text/markdown",
+        key=f"download_{key}",
+    )
+    st.caption(hc.DISCLAIMER)
 
 
 # ---------------------------------------------------------------------------
