@@ -466,13 +466,16 @@ def classifications_frame(results: list[tuple[str, Any, Any, sc.Classification]]
             "patient_id": pid, "week": week, "date": when, "status": c.status, "reasons": " | ".join(c.reasons),
             "composite": c.composite, "slope": c.slope, "deterioration_index": c.deterioration_index,
             "red_flags": "; ".join(c.red_flags),
+            "functional_impact": c.index_components.get("functional_impact"),
+            "more_medication": None if not c.index_components else bool(c.index_components.get("more_medication")),
         }
         for d in bank.domains:
             row[f"domain_{d}"] = c.domain_scores.get(d)
         for d in rc_domains:
             row[f"rci_{d}"] = c.rcis.get(d)
         rows.append(row)
-    cols = ["patient_id", "week", "date", "status", "reasons", "composite", "slope", "deterioration_index", "red_flags"]
+    cols = ["patient_id", "week", "date", "status", "reasons", "composite", "slope", "deterioration_index", "red_flags",
+            "functional_impact", "more_medication"]
     cols += [f"domain_{d}" for d in bank.domains] + [f"rci_{d}" for d in rc_domains]
     return pd.DataFrame(rows, columns=cols)
 
@@ -523,6 +526,7 @@ def generate_multispecialty_dataset(
     sharp_onset = rng.random(n) * weeks_waited
     red_flag_patient = rng.random(n) < s2["red_flag_patient_share"]
     response_rate = s1["response_rate_by_channel"]
+    practice = draw_categories(rng, s2["gp_practices"], n)
     ids = np.array([f"Q{i + 1:05d}" for i in range(n)])
     date_added = [as_of - timedelta(weeks=int(w)) for w in weeks_waited]
 
@@ -575,7 +579,7 @@ def generate_multispecialty_dataset(
 
     patients = pd.DataFrame({
         "patient_id": ids, "age": age, "sex": np.where(female, "female", "male"),
-        "deprivation_quintile": quintile, "trust": trust, "specialty": specialty,
+        "deprivation_quintile": quintile, "trust": trust, "specialty": specialty, "gp_practice": practice,
         "date_added": date_added, "weeks_waited": weeks_waited, "channel": channel,
         "sim_archetype": archetype, "sim_red_flag": red_flag_patient,
     })
