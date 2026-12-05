@@ -148,6 +148,7 @@ Used by the Patient, GP and Equity pages. The tables above (v1) still apply to t
 | `checkin_interval_weeks` | 6 | Weeks between check-ins | ASSUMPTION — unsourced |
 | Specialty mix | from the NISRA outpatient Excel file in `data/raw/`, else `fallback_share` | Share of patients per specialty | NISRA file when present (not committed); otherwise PLACEHOLDER |
 | `sex_female_share` | 0.5 (gynaecology always female) | Sex split | PLACEHOLDER — unsourced |
+| `gp_practices` | Synthetic Practice A–E (25/25/20/15/15%) | Which (fictional) GP practice each patient is registered with, for the GP worklist | PLACEHOLDER — unsourced. Fictional names. |
 | `archetypes` | stable 0.55, slow worsening 0.25, sharp 0.10, noisy 0.05, exaggerator 0.05 | Patterns of change while waiting | PLACEHOLDER — unsourced |
 | `baseline_severity` | mean 0.40, SD 0.13 (0–1) | Latent severity at listing | PLACEHOLDER — unsourced |
 | `slow_worsening_per_week` / `sharp_worsening_per_week` | 0.004 / 0.02 | Rate of decline | PLACEHOLDER — unsourced |
@@ -162,3 +163,9 @@ Used by the Patient, GP and Equity pages. The tables above (v1) still apply to t
 2. "Noisy" responders sometimes misread the scale, so related item pairs land at opposite ends. Exaggerators sometimes answer everything at the worst level.
 3. "Truly worsening" (for synthetic GP confirmations) means the slow-worsening or sharp archetypes.
 4. Response depends on channel only (as in v1). Red-flag questions are answered "no" except for the single red-flag check-in of the ~2% of patients who have one.
+
+### GP portal assumptions
+
+1. The worklist order is fixed: red flags, then FLAG_FOR_REVIEW in review-queue order (deterioration index, then weeks waited), then HUMAN_CHECK, then MONITOR (hidden by default). ASSUMPTION — unsourced; deprivation, age, sex and Trust are never used.
+2. A patient leaves the worklist once the GP records any action this session, or their review item already has a decision. ASSUMPTION — unsourced.
+3. The letter to the hospital is a template for the GP to edit. It asks the hospital team to *review* clinical priority and says prioritisation stays with them. Its wording has not been reviewed by clinicians or hospital booking teams. TODO.

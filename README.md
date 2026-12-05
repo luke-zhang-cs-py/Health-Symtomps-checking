@@ -1,6 +1,6 @@
 # WaitWatch NI
 
-**A dashboard for Northern Ireland GP practices. It triages patients' health checks by severity, uses a transparent scoring engine to flag patients on hospital waiting lists who are getting worse, and checks that nobody is quietly left out. Every rule is simple and published.**
+**A dashboard for Northern Ireland GP practices. It triages patients' health checks by severity, puts patients on hospital waiting lists who are getting worse at the top of a worklist with the evidence and a drafted letter to the hospital, and checks that nobody is quietly left out. Every rule is simple and published.**
 
 **▶ Live demo: [luke-zhang-cs-py.github.io/Health-Symtomps-checking/](https://luke-zhang-cs-py.github.io/Health-Symtomps-checking/)**. It runs in your browser with nothing to install. The first load takes 20–60 seconds.
 
@@ -10,21 +10,15 @@
 
 **Problem.** People can wait a long time for planned treatment, and some get much worse while they wait. Nobody routinely asks how they are, so decline is noticed late or not at all.
 
-**What we built.** A website for **GP practice staff only**. Its pages are:
+1. **Practice dashboard**: the counts at the top, and the red banner naming the unreviewed red-flag health checks.
+2. **Health check reports**: the chest-tightness case (HC-0003) is near the top. Open it to see the score, the urgent action and the top 3 possible conditions. Pick **Same-day appointment** and watch "To review" drop. Try **Red flags only** and **Hide reviewed**.
+3. **Waiting-list worklist**: everyone from your practice on a hospital waiting list (orthopaedics, ENT, ophthalmology, gynaecology, gastroenterology) who needs you, most urgent first: red flags, then patients who have deteriorated most and waited longest, then answers to check. Deprivation, age, sex and Trust are never used for ordering. Click a row to open the patient.
+4. **Patient review**: the scoring engine's reasons, the trend and reliable change per domain on one screen, a one-step decision with **Save and next**, and **Advocate for this patient**: a drafted letter asking the hospital team to review the patient's clinical priority, filled in with the evidence ([`waitwatch/advocacy.py`](waitwatch/advocacy.py)), plus a note for the clinical record. The hospital decides; nothing changes the waiting list automatically.
+5. **Your activity**: every decision and letter this session, exportable as CSV, plus all record notes in one file.
+6. **Equity dashboard**: classifications, flag rate and confirmation rate by quintile and specialty, and what each pattern might mean.
+7. **Simulation**: move the sliders (try halving the response rate) and look at the sensitivity grid.
 
-1. **Practice dashboard**: what is waiting today. It shows health checks to review, unreviewed red flags (named at the top) and waiting-list flags pending review.
-2. **Health check reports**: the inbox of patients' health checks. Each one covers pain (0–10), age/gender/weight/height, prior conditions, activity/smoking/alcohol, symptoms and their effect on work and life, how long, and notes. Each report gets a **severity score out of 100**, a suggested action and the **top 3 possible conditions** to consider. Red flags come first, and staff record a decision for each report. All rule-based; see [`docs/health_check.md`](docs/health_check.md).
-3. **Waiting-list flags**: a ranked review queue of patients on hospital waiting lists (orthopaedics, ENT, ophthalmology, gynaecology, gastroenterology) whose check-ins show meaningful decline, ordered by deterioration then weeks waited (deprivation is never an input). Each patient's page shows the scoring engine's reasons, reliable change per domain and the trend, with confirm / not confirm buttons.
-4. **Equity dashboard**: response, classifications, flag rate and GP confirmation rate by deprivation quintile and by specialty.
-5. **Simulation**: 20,000 synthetic orthopaedic patients over two years, comparing check-ins ON and OFF, with sliders and a sensitivity grid. It still uses the original 0–48 rules (see Status).
-
-Behind the waiting-list flags:
-
-- **Question bank** ([`config/questionnaire.yaml`](config/questionnaire.yaml)): an 8-item core module, 3–5 questions per specialty and red-flag questions, in English and Polish. Adding a specialty needs YAML only.
-- **Red-flag override**: any red-flag "yes" means the patient was told *"Contact your GP today or call 999 / go to ED if severe."* and all other scoring is skipped. It's hard-coded and can't be switched off by config.
-- **Deterministic scoring engine** ([`waitwatch/scoring.py`](waitwatch/scoring.py)): per-domain reliable change index, trend slope, functional impact and medication combine into a 0–100 deterioration index. Contradictory or implausible answers go to a person first. No AI. Explained in [`docs/scoring_algorithm.md`](docs/scoring_algorithm.md).
-
-There is no patient-facing page on the site. The health checks and waiting-list check-ins the GP pages show are all synthetic.
+Decisions you record live only in your browser session.
 
 **The guardrail that matters:** *a flag never changes anyone's place on the hospital waiting list.* It only puts the patient on their GP's review list, marked pending, confirmed or not confirmed.
 
@@ -60,11 +54,14 @@ python -m http.server -d _site 8000     # ...and preview it at http://localhost:
 
 ### A 2-minute demo
 
-1. **Practice dashboard**: the counts at the top, and the red banner naming the unreviewed red-flag health checks.
-2. **Health check reports**: the chest-tightness case (HC-0003) is near the top. Open it to see the score, the urgent action and the top 3 possible conditions. Pick **Same-day appointment** and watch "To review" drop. Try **Red flags only** and **Hide reviewed**.
-3. **Waiting-list flags**: the ranked review queue is at the top. Pick the top patient, read the scoring engine's reasons, the reliable change per domain and the trend line, then click **Confirm deterioration**. Open the red-flag expander to see patients who were told to seek care today.
-4. **Equity dashboard**: classifications, flag rate and confirmation rate by quintile and specialty, and what each pattern might mean.
-5. **Simulation**: move the sliders (try halving the response rate) and look at the sensitivity grid.
+The app opens on the **practice dashboard**. Set your practice and name once in the sidebar.
+
+1. **Practice dashboard**: the counts at the top, and the red banners naming unreviewed red flags (health checks and waiting-list patients). Press **Open your waiting-list worklist**.
+2. **Worklist**: click **Start reviewing**. The first patient reported a red flag: record **Contacted the patient** and press **Save and next**.
+3. **Patient review**: a flagged patient. Read *Why this patient is on your list* and the two charts, choose **Confirmed deterioration**, then scroll to **Advocate for this patient**: the letter now says you agree, is signed with your name, and quotes the evidence. Download it, or press **Mark as sent to hospital**. The **Note for your clinical record** tab has a copy button.
+4. **Your activity**: everything you did, ready to export.
+5. **Health check reports**: the chest-tightness case (HC-0003) is near the top. Open it, pick **Same-day appointment** and watch "To review" drop.
+6. **Insights**: the equity dashboard by quintile and specialty, and the simulation.
 
 Decisions you record live only in your browser session.
 
@@ -73,16 +70,19 @@ Decisions you record live only in your browser session.
 ```
 app/
   Home.py                    entry point: the top navigation (every page is for GP practices)
-  overview.py                practice dashboard: what's waiting, links to each tool
-  common.py                  shared page helpers (data, chart labels, health-check report)
+  overview.py                practice dashboard (home): what's waiting, links to each tool
+  common.py                  shared page helpers (data, chart labels, health-check report, GP worklist and actions)
   govstyle.py                public-sector look: header, phase banner, footer, CSS
   pages/5_Health_Check_Reports.py  health-check inbox, red flags first, with decisions
-  pages/2_GP_Summary.py      waiting-list flags: ranked GP review queue + one page per patient
+  pages/00_Worklist.py       waiting-list worklist: who needs you, most urgent first
+  pages/2_GP_Summary.py      patient review: evidence, decision, "Save and next", letter to the hospital
+  pages/6_Activity_Log.py    your decisions and letters this session, exportable
   pages/3_Equity_Dashboard.py
   pages/4_Simulation.py
 waitwatch/                   all logic lives here (no Streamlit), so it can be tested
   question_bank.py           loads and validates config/questionnaire.yaml
   scoring.py                 v2 deterministic scoring engine: no ML, no LLM
+  advocacy.py                evidence summary, letter asking the hospital to review priority, record note
   health_check.py            health-check severity score (0–100), top 3 possible conditions, synthetic inbox
   synthetic.py               seeded synthetic patient generators (+ NISRA specialty-mix reader)
   questionnaire.py           v1 placeholder 12-item questionnaire, 0–48 (used by the simulation)

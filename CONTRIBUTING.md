@@ -47,7 +47,7 @@ Then open a Pull Request (PR) on GitHub.
 | Area | Files | Owner |
 |---|---|---|
 | Question bank | `config/questionnaire.yaml`, `docs/questionnaire_design.md` | _name_ |
-| GP page | `app/pages/2_GP_Summary.py` | _name_ |
+| Waiting-list worklist + patient review | `app/pages/00_Worklist.py`, `app/pages/2_GP_Summary.py`, `app/pages/6_Activity_Log.py`, `waitwatch/advocacy.py` | _name_ |
 | Equity dashboard | `app/pages/3_Equity_Dashboard.py` | _name_ |
 | Simulation | `app/pages/4_Simulation.py`, `waitwatch/simulation.py` | _name_ |
 | Health check reports | `app/pages/5_Health_Check_Reports.py`, `waitwatch/health_check.py`, `config/conditions.yaml` | _name_ |

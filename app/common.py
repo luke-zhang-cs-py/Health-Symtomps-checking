@@ -337,3 +337,126 @@ def show_health_report(r: hc.Report, key: str) -> None:
     st.caption(hc.DISCLAIMER)
 
 
+# ---------------------------------------------------------------------------
+# GP portal: who the GP is, what they have done, and their worklist
+# ---------------------------------------------------------------------------
+
+from datetime import datetime  # noqa: E402
+
+from waitwatch.advocacy import GP_ACTIONS  # noqa: E402
+
+ALL_PRACTICES = "All practices"
+REVIEW_PAGE = "pages/2_GP_Summary.py"
+
+PRIORITY = {  # worklist order and labels
+    sc.URGENT_SELF_REFER: (1, "Urgent: red flag"),
+    sc.FLAG_FOR_REVIEW: (2, "Review: deteriorating"),
+    sc.HUMAN_CHECK: (3, "Check answers"),
+    sc.MONITOR: (4, "Monitor"),
+}
+
+
+def gp_context() -> tuple[str, str]:
+    """The GP's practice and name, chosen once in the sidebar and kept for the session."""
+    practices = [ALL_PRACTICES, *settings()["synthetic_v2"]["gp_practices"]]
+    ss = st.session_state
+    ss.setdefault("gp_practice", practices[1])
+    ss.setdefault("gp_name", "")
+    # Streamlit forgets a widget's value when you switch pages, so the real values live under
+    # "gp_practice"/"gp_name" and the widgets (keys starting "_w_") are re-seeded from them on every page.
+    ss["_w_gp_practice"], ss["_w_gp_name"] = ss["gp_practice"], ss["gp_name"]
+
+    def keep(name: str) -> None:
+        ss[name] = ss[f"_w_{name}"]
+
+    with st.sidebar:
+        st.markdown("### Your details")
+        st.selectbox("Your practice", practices, key="_w_gp_practice", on_change=keep, args=("gp_practice",),
+                     help="The worklist shows patients registered with this practice.")
+        st.text_input("Your name (for letters)", key="_w_gp_name", on_change=keep, args=("gp_name",),
+                      placeholder="Dr A. Example")
+        done = len(gp_actions())
+        st.caption(f"{done} action{'s' if done != 1 else ''} recorded this session.")
+    return st.session_state["gp_practice"], st.session_state["gp_name"]
+
+
+def record_gp_action(patient_id: str, action: str, note: str = "") -> None:
+    """Log something the GP did for a patient. Confirm / not confirmed also update the review item.
+
+    Nothing here changes anyone's place on the hospital waiting list.
+    """
+    if action not in GP_ACTIONS:
+        raise ValueError(action)
+    st.session_state.setdefault("gp_actions", []).append(
+        {"time": datetime.now().strftime("%H:%M"), "patient_id": patient_id, "action": action, "note": note.strip()}
+    )
+    if action == "confirmed":
+        set_review_status(patient_id, fl.REVIEW_CONFIRMED)
+    elif action == "not_confirmed":
+        set_review_status(patient_id, fl.REVIEW_NOT_CONFIRMED)
+
+
+def gp_actions(patient_id: str | None = None) -> list[dict]:
+    """Actions recorded this session, oldest first (optionally for one patient)."""
+    acts = st.session_state.get("gp_actions", [])
+    return [a for a in acts if patient_id is None or a["patient_id"] == patient_id]
+
+
+def worklist(data: dict, practice: str, include_monitor: bool = False, include_done: bool = False) -> pd.DataFrame:
+    """Everyone who needs the GP's attention, most urgent first.
+
+    Order: red flags, then flagged patients in review-queue order (deterioration
+    index, then weeks waited: deprivation is never used), then answers to check,
+    then (optionally) patients to monitor. A patient is "done" once the GP has
+    recorded an action this session, or their review item has a decision.
+    """
+    latest = latest_classifications(data)
+    if practice != ALL_PRACTICES:
+        latest = latest[latest["gp_practice"] == practice]
+    review_status = data["reviews"].set_index("patient_id")["status"]
+    acted = {a["patient_id"] for a in gp_actions()}
+    queue_rank = {e.patient_id: i for i, e in enumerate(sc.review_queue_rank(
+        sc.QueueEntry(r.patient_id, r.status, float(r.deterioration_index or 0), int(r.weeks_waited))
+        for r in latest.itertuples(index=False)
+    ))}
+    # Change in the composite score since each patient's previous scored check-in.
+    scored = data["classifications"][data["classifications"]["composite"].notna()].sort_values(["patient_id", "week"])
+    last_two = scored.groupby("patient_id")["composite"].apply(lambda s: s.iloc[-1] - s.iloc[-2] if len(s) > 1 else None)
+
+    rows = []
+    for r in latest.itertuples(index=False):
+        if r.status not in PRIORITY or (r.status == sc.MONITOR and not include_monitor):
+            continue
+        decided = review_status.get(r.patient_id, fl.REVIEW_PENDING) != fl.REVIEW_PENDING
+        done = r.patient_id in acted or (r.status == sc.FLAG_FOR_REVIEW and decided)
+        if done and not include_done:
+            continue
+        reasons = str(r.reasons).split(" | ")
+        signal = reasons[1] if r.status in (sc.FLAG_FOR_REVIEW, sc.MONITOR) and len(reasons) > 1 else reasons[0]
+        mine = gp_actions(r.patient_id)
+        rows.append({
+            "patient_id": r.patient_id,
+            "order": (PRIORITY[r.status][0], queue_rank.get(r.patient_id, 10**6), -int(r.weeks_waited)),
+            "Priority": PRIORITY[r.status][1],
+            "Patient": r.patient_id,
+            "Age / sex": f"{r.age} {str(r.sex)[0].upper()}",
+            "Specialty": bank().specialties[r.specialty].label["en"].split(" (")[0],
+            "Weeks waited": int(r.weeks_waited),
+            "Index": None if pd.isna(r.deterioration_index) else round(float(r.deterioration_index)),
+            "Change": None if pd.isna(last_two.get(r.patient_id)) else round(float(last_two.get(r.patient_id))),
+            "Last check-in": r.date,
+            "Why": signal,
+            "Your status": GP_ACTIONS[mine[-1]["action"]] if mine else (
+                f"Review {review_status.get(r.patient_id)}" if decided else "To do"),
+            "Practice": r.gp_practice,
+        })
+    out = pd.DataFrame(rows)
+    if out.empty:
+        return out
+    return out.sort_values("order", kind="stable").drop(columns="order").reset_index(drop=True)
+
+
+def open_patient(patient_id: str) -> None:
+    """Go to the patient review page for this patient."""
+    st.session_state["selected_patient"] = patient_id
+    st.switch_page(REVIEW_PAGE)

@@ -15,21 +15,29 @@ common.page_header(
     "lists whose check-ins suggest they are getting worse.",
 )
 
+practice, _ = common.gp_context()
 s = common.settings()
 data = common.current_data()
 health = common.health_reports()
 decided = st.session_state.get("health_decisions", {})
 to_review = [x for x in health if decided.get(x["ref"], "Not reviewed") == "Not reviewed"]
-queue = common.gp_queue(data)  # currently flagged, review pending, in deterioration-then-wait order
+# Waiting-list work for this practice, from the same worklist the GP works through.
+wl = common.worklist(data, practice)
+count = (lambda label: int((wl["Priority"] == label).sum())) if not wl.empty else (lambda label: 0)
 latest = common.latest_classifications(data)
-urgent = latest[latest["status"] == sc.URGENT_SELF_REFER]
+if practice != common.ALL_PRACTICES:
+    latest = latest[latest["gp_practice"] == practice]
+acted = {a["patient_id"] for a in common.gp_actions()}
+urgent = latest[(latest["status"] == sc.URGENT_SELF_REFER) & ~latest["patient_id"].isin(acted)]
 
-st.caption(f"{common.SYNTHETIC_LABEL} · as of {common.today():%d %B %Y}")
+st.caption(f"{common.SYNTHETIC_LABEL} · {practice} · as of {common.today():%d %B %Y}")
 c = st.columns(4)
 c[0].metric("Health checks to review", len(to_review))
 c[1].metric("Red flags to review", sum(1 for x in to_review if x["report"].red_flags))
-c[2].metric("Waiting-list flags to review", len(queue))
-c[3].metric("Patients on waiting lists", f"{len(data['patients']):,}")
+c[2].metric("Waiting-list patients to review", count("Review: deteriorating"),
+            help="Patients whose check-ins show meaningful deterioration, not yet reviewed.")
+c[3].metric("Waiting-list answers to check", count("Check answers"),
+            help="Answers that look unreliable: a quick call usually settles it.")
 
 reds = [x for x in to_review if x["report"].red_flags]
 if reds:
@@ -46,6 +54,10 @@ if len(urgent):
         icon="🚨",
     )
 
+if not wl.empty:
+    with st.container(key="start"):
+        st.page_link("pages/00_Worklist.py", label=f"Open your waiting-list worklist ({len(wl)})  →")
+
 st.markdown("## Your tools")
 left, right = st.columns(2, gap="large")
 with left:
@@ -60,10 +72,11 @@ with left:
         st.caption("Check-ins, classifications and GP confirmations by deprivation quintile and specialty.")
 with right:
     with st.container(key="card_gp"):
-        st.page_link("pages/2_GP_Summary.py", label="Waiting-list flags")
+        st.page_link("pages/00_Worklist.py", label="Waiting-list worklist")
         st.caption(
-            "Your ranked review queue of patients on hospital waiting lists whose check-ins show meaningful "
-            "decline: the reasons, reliable change and trend for each. Confirm or reject each flag."
+            "Patients on hospital waiting lists who need you, most urgent first. Open each one for the evidence, "
+            "record a decision with Save and next, and send the hospital a drafted letter asking them to review "
+            "the patient's priority."
         )
     with st.container(key="card_sim"):
         st.page_link("pages/4_Simulation.py", label="Service simulation")

@@ -186,6 +186,13 @@ synthetic_v2:
   checkin_interval_weeks: 6       # ASSUMPTION — unsourced
   nisra_dir: data/raw             # NISRA outpatient Excel file(s) go here (not committed)
   sex_female_share: 0.5           # PLACEHOLDER (gynaecology patients are always female)
+  # GP practices for the GP portal. Fictional names, shares are PLACEHOLDERS.
+  gp_practices:
+    "Synthetic Practice A": 0.25
+    "Synthetic Practice B": 0.25
+    "Synthetic Practice C": 0.20
+    "Synthetic Practice D": 0.15
+    "Synthetic Practice E": 0.15
   # Share of patients following each pattern. PLACEHOLDER. Must sum to 1.
   archetypes:
     stable: 0.55            # wobble around baseline

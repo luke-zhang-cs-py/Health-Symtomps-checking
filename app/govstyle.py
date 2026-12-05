@@ -306,7 +306,8 @@ def footer() -> None:
     <div>
       <h2>About this prototype</h2>
       <p>{SERVICE_NAME} shows how a GP practice could triage patients' health checks and keep watch over
-      patients on hospital waiting lists, using simple rules anyone can read.</p>
+      patients on hospital waiting lists, using simple rules anyone can read, and give GPs the evidence to
+      advocate for patients who are getting worse. Hospital clinicians decide priority.</p>
       <p>Every number on this site is synthetic or a placeholder.</p>
     </div>
     <div>
