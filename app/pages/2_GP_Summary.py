@@ -17,9 +17,9 @@ from waitwatch import flagging as fl
 from waitwatch import scoring as sc
 
 common.page_header(
-    "GP summary",
-    "Your review queue, then one page per patient. Your decision updates the review item only. "
-    "It never changes anyone's place on the hospital waiting list.",
+    "Waiting-list flags",
+    "Your review queue, then one page per flagged patient on a hospital waiting list. Your decision updates the "
+    "review item only. It never changes anyone's place on the hospital waiting list.",
 )
 
 bank = common.bank()

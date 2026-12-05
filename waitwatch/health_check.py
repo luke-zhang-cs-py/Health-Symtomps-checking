@@ -1,15 +1,19 @@
-"""Health check: score a person's survey answers and suggest possible conditions.
+"""Health check: score a patient's health-check answers and suggest possible conditions.
 
-This backs the "For patients" health-check survey. Everything here is plain,
-rule-based arithmetic you can read. There is no ML or LLM:
+This backs the "Health check reports" page on the GP site. Each report is a
+patient's answers to a seven-part health check (pain, about them, prior
+conditions, lifestyle, symptoms and impact, duration, notes). In this
+prototype the submissions are synthetic (see synthetic_submissions()).
+Everything here is plain, rule-based arithmetic you can read. There is no
+ML or LLM:
 
 - The **severity score** (0–100) adds five capped parts: pain, symptoms,
   effect on daily life, how long it has lasted, and risk factors. The weights
   are in config/settings.yaml under `health_check:`.
 - **Red-flag symptoms** (e.g. chest pain) raise the score to at least
-  `red_flag_floor` and show an urgent-care warning.
+  `red_flag_floor` and put an urgent action at the top of the report.
 - **Possible conditions** come from a lookup table (config/conditions.yaml):
-  each condition is scored by how much of its symptom list the person
+  each condition is scored by how much of its symptom list the patient
   reported, plus small bonuses for matching risk factors.
 
 ASSUMPTION — unsourced: this is a prototype, not a validated triage tool,
@@ -18,8 +22,10 @@ and it does not diagnose anything. See docs/health_check.md.
 
 from __future__ import annotations
 
+import random
 import re
 from dataclasses import asdict, dataclass, field
+from datetime import date, timedelta
 from functools import lru_cache
 from typing import Any
 
@@ -62,21 +68,26 @@ _SHORT = {"under_1_day", "1_to_7_days", "1_to_4_weeks", "1_to_3_months"}
 _LONG = {"1_to_4_weeks", "1_to_3_months", "3_to_12_months", "over_1_year"}
 
 BAND_LABELS = {"mild": "Mild", "moderate": "Moderate", "significant": "Significant", "severe": "Severe"}
+# Suggested actions for the practice, by severity band.
 BAND_ADVICE = {
-    "mild": "Self-care is likely to help. A pharmacist can advise you. Contact your GP practice if it gets worse "
-    "or doesn't improve.",
-    "moderate": "Talk to a pharmacist, or book a routine GP appointment if it isn't getting better.",
-    "significant": "Book an appointment with your GP practice in the next few days.",
-    "severe": "Contact your GP practice today, or GP out-of-hours if it's closed. In an emergency, call 999.",
+    "mild": "Self-care advice. Signpost to a community pharmacy; ask the patient to get back in touch if it gets "
+    "worse or doesn't improve.",
+    "moderate": "Pharmacy first, or a routine appointment if it isn't improving.",
+    "significant": "Offer an appointment within the next few days.",
+    "severe": "Same-day assessment.",
 }
-RED_FLAG_ADVICE = "One or more of your symptoms can be a sign of something serious. Call 999 or go to A&E now."
+RED_FLAG_ADVICE = (
+    "Red-flag symptom reported. Contact the patient today. If the symptom is ongoing, advise them to call 999 or "
+    "go to A&E."
+)
 SELF_HARM_ADVICE = (
-    "If you are thinking about harming yourself, you don't have to cope alone. Call 999 if you are in danger now, "
-    "or talk to someone at Lifeline on 0808 808 8000 or Samaritans on 116 123 (both free, day or night)."
+    "Thoughts of self-harm reported. Contact the patient today and follow the practice's self-harm and "
+    "suicide-risk pathway. Crisis lines for the patient: Lifeline 0808 808 8000, Samaritans 116 123; 999 if in "
+    "immediate danger."
 )
 DISCLAIMER = (
-    "This is a prototype, not medical advice and not a diagnosis. The score and the possible conditions come from "
-    "simple rules, not from a clinician. If you are worried, contact your GP practice. In an emergency, call 999."
+    "Decision-support prototype. The score and the possible conditions come from simple, unvalidated rules "
+    "(docs/health_check.md). They are not a clinical assessment and not a diagnosis. Use clinical judgement."
 )
 
 
@@ -253,7 +264,7 @@ def possible_conditions(a: HealthCheckAnswers, symptom_keys: set[str], s: dict) 
         if not matched:
             continue
         match = sum(weights[k] for k in matched) / sum(weights.values())
-        reasons = ["You reported: " + ", ".join(labels[k].lower() for k in matched)]
+        reasons = ["Patient reported: " + ", ".join(labels[k].lower() for k in matched)]
 
         risk = c.get("risk", {})
         risk_hits = []
@@ -272,7 +283,7 @@ def possible_conditions(a: HealthCheckAnswers, symptom_keys: set[str], s: dict) 
         if not _duration_fits(a.duration, c.get("duration", "any")):
             match *= cs["duration_mismatch"]
             reasons.append(
-                "Less likely for how long you've had it ("
+                "Less likely given the duration ("
                 + ("this is usually short-lived" if c["duration"] == "short" else "this is usually long-term")
                 + ")"
             )
@@ -347,9 +358,9 @@ def report_text(r: Report) -> str:
         "",
         *[f"> **Urgent:** {u}" for u in r.urgent],
         *([""] if r.urgent else []),
-        f"**What to do next:** {r.advice}",
+        f"**Suggested action:** {r.advice}",
         "",
-        "## About you",
+        "## Patient",
         f"- Age: {a.age if a.age is not None else 'not given'} · Gender: {a.gender}",
         f"- Weight: {f'{a.weight_kg:g} kg' if a.weight_kg else 'not given'} · "
         f"Height: {f'{a.height_cm:g} cm' if a.height_cm else 'not given'} · BMI: {r.bmi if r.bmi else 'n/a'}",
@@ -358,14 +369,14 @@ def report_text(r: Report) -> str:
         f"- Smoking: {SMOKING.get(a.smoking, a.smoking)} · Alcohol: {ALCOHOL.get(a.alcohol, a.alcohol)}",
         *([f"- Other habits: {a.other_habits.strip()}"] if a.other_habits.strip() else []),
         "",
-        "## Your condition",
+        "## Presenting problem",
         f"- Pain: {a.pain}/10",
         f"- How long: {DURATION.get(a.duration, a.duration)}",
         f"- Effect on work and daily life: {IMPACT.get(a.impact, a.impact)}",
         *([f"  - {a.impact_details.strip()}"] if a.impact_details.strip() else []),
         f"- Symptoms: {', '.join(r.symptoms) if r.symptoms else 'none listed'}",
-        *([f"  - Picked up from what you wrote: {', '.join(r.symptoms_from_text)}"] if r.symptoms_from_text else []),
-        *([f"- In your words: {a.other_symptoms.strip()}"] if a.other_symptoms.strip() else []),
+        *([f"  - Picked up from the patient's free text: {', '.join(r.symptoms_from_text)}"] if r.symptoms_from_text else []),
+        *([f"- In the patient's words: {a.other_symptoms.strip()}"] if a.other_symptoms.strip() else []),
         *([f"- Notes: {a.notes.strip()}"] if a.notes.strip() else []),
         "",
         "## How the score adds up",
@@ -374,20 +385,20 @@ def report_text(r: Report) -> str:
         + (" (raised to the red-flag minimum)" if r.red_flags and r.score > sum(r.parts.values()) else ""),
         *([f"- Risk factors: {', '.join(r.risk_factors)}"] if r.risk_factors else []),
         "",
-        "## Top 3 possible conditions to ask about",
+        "## Top 3 possible conditions to consider",
     ]
     if r.conditions:
         for i, c in enumerate(r.conditions, 1):
-            lines += [f"{i}. **{c.name}** ({round(c.match * 100)}% match): {c.about} *Who to see: {c.see}.*"]
+            lines += [f"{i}. **{c.name}** ({round(c.match * 100)}% match): {c.about} *Usual route: {c.see}.*"]
             lines += [f"   - {reason}" for reason in c.reasons]
     else:
-        lines.append("Not enough information to suggest any. Please speak to a pharmacist or your GP practice.")
+        lines.append("No condition in the table matched well enough. Assess clinically.")
     lines += ["", f"*{DISCLAIMER}*"]
     return "\n".join(lines)
 
 
-# Synthetic example submissions, so the GP view isn't empty before anyone fills
-# in the survey. Made up: they describe no real person.
+# Hand-written synthetic examples: the first three reports in the GP inbox.
+# Made up: they describe no real person.
 DEMO_SUBMISSIONS: list[tuple[str, HealthCheckAnswers]] = [
     (
         "Demo A (synthetic)",
@@ -417,3 +428,84 @@ DEMO_SUBMISSIONS: list[tuple[str, HealthCheckAnswers]] = [
         ),
     ),
 ]
+
+
+@dataclass
+class Submission:
+    """One health check in the GP inbox."""
+
+    ref: str
+    received: date
+    answers: HealthCheckAnswers
+
+
+def synthetic_submissions(settings: dict | None = None) -> list[Submission]:
+    """A seeded batch of made-up health checks for the GP inbox, newest first.
+
+    The three hand-written DEMO_SUBMISSIONS come first, then `health_check.synthetic.n`
+    generated ones. Each generated patient is built around one condition from
+    config/conditions.yaml: some of its symptoms, a fitting duration and, some of the
+    time, its risk factors, plus random background details. Same seed, same inbox.
+    """
+    s_all = settings or load_settings()
+    cfg = s_all["health_check"]["synthetic"]
+    as_of = date.fromisoformat(str(s_all["synthetic"]["as_of_date"]))
+    rng = random.Random(cfg["seed"])
+    cat = catalog()
+    sym_order = list(cat["symptoms"])
+    background = [k for k, v in cat["symptoms"].items() if not v.get("red_flag")]
+    prior_keys = list(cat["prior_conditions"])
+
+    subs = [Submission(f"HC-{i + 1:04d}", as_of - timedelta(days=i), a) for i, (_, a) in enumerate(DEMO_SUBMISSIONS)]
+    for _ in range(cfg["n"]):
+        cond = rng.choice(cat["conditions"])
+        ranked = sorted(cond["symptoms"], key=lambda k: -cond["symptoms"][k])
+        picked = [ranked[0]] + rng.sample(ranked[1:], rng.randint(0, min(3, len(ranked) - 1)))
+        if rng.random() < cfg["background_symptom_prob"]:
+            picked.append(rng.choice(background))
+        symptoms = [k for k in sym_order if k in set(picked)]
+
+        risk = cond.get("risk", {})
+        if "age_over" in risk:
+            age = rng.randint(max(18, risk["age_over"] - 10), min(95, risk["age_over"] + 30))
+        else:
+            age = rng.randint(18, 85)
+        gender = rng.choices(GENDERS, weights=[48, 47, 2, 1, 2])[0]
+        height = round(rng.gauss({"Female": 164, "Male": 177}.get(gender, 170), 7))
+        bmi_target = rng.uniform(20, 33) + (5 if "bmi_over" in risk and rng.random() < 0.5 else 0)
+        weight = round(bmi_target * (height / 100) ** 2, 1)
+
+        prior = [k for k in risk.get("conditions", []) if rng.random() < 0.5]
+        prior += [k for k in rng.sample(prior_keys, rng.choice([0, 0, 1])) if k not in prior]
+        if risk.get("smoker") and rng.random() < 0.5:
+            smoking = "current"
+        else:
+            smoking = rng.choices(list(SMOKING), [60, 25, 15])[0]
+
+        wanted = cond.get("duration", "any")
+        fits = [d for d in DURATION if _duration_fits(d, wanted)]
+        pain = rng.randint(1, 9)
+        impact = list(IMPACT)[max(0, min(3, pain // 3 + rng.choice([-1, 0, 0, 1])))]
+
+        subs.append(
+            Submission(
+                ref=f"HC-{len(subs) + 1:04d}",
+                received=as_of - timedelta(days=rng.randint(0, cfg["days_back"])),
+                answers=HealthCheckAnswers(
+                    pain=pain,
+                    age=age,
+                    gender=gender,
+                    weight_kg=weight,
+                    height_cm=height,
+                    prior_conditions=prior,
+                    activity=rng.choices(list(ACTIVITY), [25, 40, 25, 10])[0],
+                    smoking=smoking,
+                    alcohol=rng.choices(list(ALCOHOL), [25, 35, 30, 10])[0],
+                    impact=impact,
+                    symptoms=symptoms,
+                    duration=rng.choice(fits),
+                ),
+            )
+        )
+    subs.sort(key=lambda x: (x.received, x.ref), reverse=True)
+    return subs

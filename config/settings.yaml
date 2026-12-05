@@ -205,7 +205,7 @@ synthetic_v2:
     confirm_prob_if_not: 0.20
 
 health_check:
-  # Patient health-check survey (waitwatch/health_check.py, "For patients" tab).
+  # Health-check reports on the GP site (waitwatch/health_check.py).
   # Symptoms and the possible-conditions table are in config/conditions.yaml.
   # ASSUMPTION — unsourced. Every weight below is a design choice so the
   # prototype can show a 0–100 severity score. Not a validated triage score.
@@ -252,3 +252,8 @@ health_check:
     min_match: 0.15          # a condition needs this share of its symptom weight to be suggested
     risk_bonus: 0.10         # each matching risk factor adds this to the match (before capping at 1)
     duration_mismatch: 0.5   # match is multiplied by this if duration doesn't fit (e.g. a cold lasting a year)
+  synthetic:                 # the made-up health checks in the GP inbox (synthetic_submissions())
+    seed: 31
+    n: 27                    # generated reports, on top of the 3 hand-written examples
+    days_back: 14            # received dates spread over the 14 days before synthetic.as_of_date
+    background_symptom_prob: 0.25  # chance of one extra, unrelated (non-red-flag) symptom

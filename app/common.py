@@ -4,13 +4,12 @@ Importing this module also puts the repo root on sys.path, so pages can
 `import waitwatch` without installing the package. Every page should do
 `import common` before importing anything from waitwatch.
 
-The Patient, GP and Equity pages use the multi-specialty sample and the v2
-scoring engine (waitwatch/scoring.py). The Simulation page still uses the
-original orthopaedic model and imports what it needs directly.
-
-Demo state lives in st.session_state, so a check-in submitted on the
-Patient page shows up on the GP and Equity pages in the same browser
-session. Nothing is saved to disk.
+This is the GP-facing site: every page is for practice staff. The
+waiting-list pages use the multi-specialty sample and the v2 scoring engine
+(waitwatch/scoring.py); the Simulation page still uses the original
+orthopaedic model and imports what it needs directly. Demo state (GP
+decisions) lives in st.session_state for the browser session. Nothing is
+saved to disk.
 """
 
 from __future__ import annotations
@@ -149,26 +148,9 @@ def base_data() -> dict:
 
 def _state() -> dict:
     ss = st.session_state
-    ss.setdefault("live_checkins", [])  # rows submitted on the Patient page
+    ss.setdefault("live_checkins", [])  # check-ins added in this session (no page adds any yet)
     ss.setdefault("review_status", {})  # patient_id -> status set on the GP page
     return ss
-
-
-def add_live_checkin(patient_id: str, responses: dict[str, int], red_flags: dict[str, bool], channel: str) -> None:
-    """Record a check-in submitted on the Patient page for this browser session."""
-    patient = base_data()["patients"].set_index("patient_id").loc[patient_id]
-    row = {
-        "patient_id": patient_id,
-        "week": int(patient["weeks_waited"]),  # "today" for this patient
-        "date": today(),
-        "scheduled": True,
-        "answered": True,
-        "channel": channel,
-        **responses,
-        **red_flags,
-        "live": True,
-    }
-    _state()["live_checkins"].append(row)
 
 
 def set_review_status(patient_id: str, status: str) -> None:
@@ -176,12 +158,6 @@ def set_review_status(patient_id: str, status: str) -> None:
     if status not in fl.REVIEW_STATUSES:
         raise ValueError(status)
     _state()["review_status"][patient_id] = status
-
-
-def reset_demo() -> None:
-    """Forget everything submitted in this session."""
-    st.session_state["live_checkins"] = []
-    st.session_state["review_status"] = {}
 
 
 def current_data() -> dict:
@@ -262,34 +238,24 @@ def gp_queue(data: dict) -> list[sc.QueueEntry]:
 
 
 # ---------------------------------------------------------------------------
-# Health check: reports submitted on the patient survey in this session
+# Health check reports (the GP inbox)
 # ---------------------------------------------------------------------------
 
-HEALTH_NOTICE = (
-    "**Prototype, not medical advice.** In this prototype, use the example answers or made-up details rather than "
-    "your own. Answers stay in this browser tab: they aren't saved or sent anywhere, and they're gone when you "
-    "close it."
-)
 BAND_STYLE = {"mild": st.success, "moderate": st.info, "significant": st.warning, "severe": st.error}
 BAND_COLOR = {"mild": "green", "moderate": "blue", "significant": "orange", "severe": "red"}
 
 
-def add_health_report(report: hc.Report) -> None:
-    """Keep a submitted health check for this browser session so the GP view can show it."""
-    st.session_state.setdefault("health_reports", []).append(
-        {"who": f"Submitted in this session #{len(st.session_state['health_reports']) + 1}", "live": True, "report": report}
-    )
-
-
+@st.cache_data(show_spinner=False)
 def health_reports() -> list[dict]:
-    """This session's health checks (newest first), then the synthetic demo ones."""
-    live = list(reversed(st.session_state.get("health_reports", [])))
-    demo = [{"who": who, "live": False, "report": hc.score(a, settings())} for who, a in hc.DEMO_SUBMISSIONS]
-    return live + demo
+    """Every health check in the inbox (synthetic in this prototype), newest first, already scored."""
+    return [
+        {"ref": sub.ref, "received": sub.received, "report": hc.score(sub.answers, settings())}
+        for sub in hc.synthetic_submissions(settings())
+    ]
 
 
 def show_health_report(r: hc.Report, key: str) -> None:
-    """Render a health-check report: score, next steps, key facts and the top 3 possible conditions."""
+    """Render a health-check report for the GP: score, suggested action, key facts and the top 3 possible conditions."""
     for msg in r.urgent:
         st.error(f"**Urgent:** {msg}", icon="🚨")
 
@@ -299,7 +265,7 @@ def show_health_report(r: hc.Report, key: str) -> None:
         st.markdown(f":{BAND_COLOR[r.band]}-badge[{hc.BAND_LABELS[r.band]}]")
         st.progress(r.score / 100)
     with c2:
-        BAND_STYLE[r.band](f"**{hc.BAND_LABELS[r.band]}. What to do next:** {r.advice}")
+        BAND_STYLE[r.band](f"**{hc.BAND_LABELS[r.band]}. Suggested action:** {r.advice}")
 
     a = r.answers
     left, right = st.columns(2)
@@ -322,10 +288,10 @@ def show_health_report(r: hc.Report, key: str) -> None:
             )
         )
         if r.symptoms_from_text:
-            st.caption("Picked up from what you wrote: " + ", ".join(r.symptoms_from_text))
+            st.caption("Picked up from the patient's free text: " + ", ".join(r.symptoms_from_text))
         for label, text in [
             ("Effect on work and life", a.impact_details),
-            ("Symptoms in your words", a.other_symptoms),
+            ("Symptoms in the patient's words", a.other_symptoms),
             ("Other habits", a.other_habits),
             ("Notes", a.notes),
         ]:
@@ -348,16 +314,16 @@ def show_health_report(r: hc.Report, key: str) -> None:
         if r.risk_factors:
             st.caption("Risk factors counted: " + ", ".join(r.risk_factors))
 
-    st.markdown("##### Top 3 possible conditions to ask about")
+    st.markdown("##### Top 3 possible conditions to consider")
     if not r.conditions:
-        st.write("Not enough information to suggest any. Please speak to a pharmacist or your GP practice.")
+        st.write("No condition in the table matched well enough. Assess clinically.")
     cols = st.columns(3)
     for col, (i, c) in zip(cols, enumerate(r.conditions, 1)):
         with col.container(border=True):
             st.markdown(f"**{i}. {c.name}**")
             st.progress(c.match, text=f"{round(c.match * 100)}% match")
             st.write(c.about)
-            st.markdown(f"**Who to see:** {c.see}")
+            st.markdown(f"**Usual route:** {c.see}")
             for reason in c.reasons:
                 st.caption(reason)
 
@@ -371,73 +337,3 @@ def show_health_report(r: hc.Report, key: str) -> None:
     st.caption(hc.DISCLAIMER)
 
 
-# ---------------------------------------------------------------------------
-# Wording for the Patient page, in English and Polish.
-# The Polish is a first draft: have a native speaker check it.
-# ---------------------------------------------------------------------------
-
-URGENT_MESSAGE_PL = "Skontaktuj się dziś ze swoim lekarzem rodzinnym (GP) lub zadzwoń pod 999 / jedź na SOR, jeśli objawy są poważne."
-
-T = {
-    "en": {
-        "patient": "Demo patient (synthetic)",
-        "specialty": "Specialty",
-        "web_tab": "Web check-in",
-        "sms_tab": "SMS conversation (simulated)",
-        "red_flags_title": "First, a few important questions",
-        "questions_title": "How you have been",
-        "yes": "Yes",
-        "no": "No",
-        "submit": "Send my answers",
-        "send_urgent": "Send this report",
-        "unanswered": "Answer every question before sending.",
-        "urgent_title": "Please act today",
-        sc.FLAG_FOR_REVIEW: "Thank you. Your answers suggest your condition has got worse, so we have asked your GP "
-        "practice to review them. **This does not change your place on the waiting list.**",
-        sc.HUMAN_CHECK: "Thank you. A member of the team may contact you to check your answers before anything "
-        "else happens. This does not change your place on the waiting list.",
-        sc.MONITOR: "Thank you. Some answers suggest things may be changing, so we'll keep a closer eye on your "
-        "check-ins. This does not change your place on the waiting list. Next check-in around {next}.",
-        sc.STABLE: "Thank you, your answers have been recorded. Your next check-in is due around {next}.",
-        "safety": "If your symptoms suddenly get much worse, contact your GP practice. In an emergency, call 999.",
-        "sms_intro": "WaitWatch NI: Hi, it's time for your waiting list check-in. Reply with the number or letter "
-        "shown for each question. Reply STOP to opt out.",
-        "sms_yes_no": "Reply Y for yes or N for no.",
-        "sms_range": "Reply {lo} to {hi}.",
-        "sms_invalid": "Sorry, I didn't understand that. {hint}",
-        "sms_stop": "You have opted out of WaitWatch NI texts. You stay on the waiting list as before.",
-        "sms_placeholder": "Type your reply",
-        "sms_restart": "Restart conversation",
-    },
-    "pl": {
-        "patient": "Pacjent demonstracyjny (syntetyczny)",
-        "specialty": "Specjalność",
-        "web_tab": "Zgłoszenie przez internet",
-        "sms_tab": "Rozmowa SMS (symulacja)",
-        "red_flags_title": "Najpierw kilka ważnych pytań",
-        "questions_title": "Jak się czujesz",
-        "yes": "Tak",
-        "no": "Nie",
-        "submit": "Wyślij odpowiedzi",
-        "send_urgent": "Wyślij to zgłoszenie",
-        "unanswered": "Odpowiedz na wszystkie pytania przed wysłaniem.",
-        "urgent_title": "Prosimy o działanie jeszcze dziś",
-        sc.FLAG_FOR_REVIEW: "Dziękujemy. Z Twoich odpowiedzi wynika, że Twój stan się pogorszył, dlatego poprosiliśmy "
-        "Twoją przychodnię (GP) o ich przejrzenie. **Nie zmienia to Twojego miejsca na liście oczekujących.**",
-        sc.HUMAN_CHECK: "Dziękujemy. Ktoś z zespołu może się z Tobą skontaktować, aby sprawdzić Twoje odpowiedzi, "
-        "zanim cokolwiek się wydarzy. Nie zmienia to Twojego miejsca na liście oczekujących.",
-        sc.MONITOR: "Dziękujemy. Niektóre odpowiedzi sugerują, że coś może się zmieniać, więc będziemy uważniej "
-        "śledzić Twoje zgłoszenia. Nie zmienia to Twojego miejsca na liście oczekujących. Następne zgłoszenie około {next}.",
-        sc.STABLE: "Dziękujemy, Twoje odpowiedzi zostały zapisane. Następne zgłoszenie około {next}.",
-        "safety": "Jeśli objawy nagle znacznie się pogorszą, skontaktuj się z przychodnią (GP). "
-        "W nagłym wypadku zadzwoń pod 999.",
-        "sms_intro": "WaitWatch NI: Dzień dobry, czas na zgłoszenie dotyczące listy oczekujących. Odpowiedz cyfrą "
-        "lub literą podaną przy każdym pytaniu. Wyślij STOP, aby zrezygnować.",
-        "sms_yes_no": "Odpowiedz T (tak) lub N (nie).",
-        "sms_range": "Odpowiedz liczbą od {lo} do {hi}.",
-        "sms_invalid": "Przepraszamy, nie rozumiemy. {hint}",
-        "sms_stop": "Zrezygnowano z SMS-ów WaitWatch NI. Pozostajesz na liście oczekujących jak dotąd.",
-        "sms_placeholder": "Wpisz odpowiedź",
-        "sms_restart": "Zacznij rozmowę od nowa",
-    },
-}
