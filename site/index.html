@@ -49,7 +49,10 @@
       // files.json is written by scripts/build_site.py: the app's source files and its requirements.
       const manifest = await (await fetch(BASE + "files.json", { cache: "no-cache" })).json();
       const files = {};
-      for (const path of manifest.files) files[path] = { url: BASE + path };
+      // The version query makes every deploy fetch fresh copies of the source files,
+      // so a cached Home.py from an older deploy never runs against newer pages.
+      const v = manifest.version ? "?v=" + encodeURIComponent(manifest.version) : "";
+      for (const path of manifest.files) files[path] = { url: BASE + path + v };
       root.innerHTML = "";
       mount(
         {
