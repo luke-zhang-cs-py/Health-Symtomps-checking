@@ -63,7 +63,7 @@ st.caption(
     f"{p['specialty'].capitalize()} · {p['trust']} Trust · deprivation quintile {p['deprivation_quintile']} "
     f"(1 = most deprived) · checks in by {p['channel']}"
 )
-m = st.columns(6)
+m = st.columns(3) + st.columns(3)  # two rows of three, so every box has room
 m[0].metric("Age", int(p["age"]))
 m[1].metric("Weeks waited", weeks_waited)
 m[2].metric("Baseline score", f"{p['baseline_score']}/48")
@@ -91,7 +91,7 @@ summary = (
 st.info(summary)
 
 # --- score trend -----------------------------------------------------------
-left, right = st.columns([3, 2])
+left, right = st.columns([1, 1], gap="large")
 with left:
     fig = go.Figure()
     base_date = p["date_added"]
@@ -146,21 +146,13 @@ with right:
             }
         )
         table["Change"] = table["Latest"] - table["Baseline"]
-        small = st.column_config.NumberColumn(width="small")
-        st.dataframe(
-            table,
-            hide_index=True,
-            width="stretch",
-            height=460,
-            column_config={"Baseline": small, "Latest": small, "Change": st.column_config.NumberColumn(
-                width="small", format="%+d")},
-        )
+        st.table(table.set_index("Activity").style.format({"Change": "{:+d}"}))
 
 # --- decision --------------------------------------------------------------
 st.divider()
 st.markdown("### Your review")
 st.caption("Recording a decision updates this review item only. **Queue position is never changed by WaitWatch.**")
-b1, b2, b3, _ = st.columns([1, 1, 1, 3])
+b1, b2, b3 = st.columns(3)
 if b1.button("Confirm deterioration", type="primary"):
     common.set_review_status(pid, fl.REVIEW_CONFIRMED)
     st.rerun()

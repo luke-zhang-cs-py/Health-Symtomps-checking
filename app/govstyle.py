@@ -50,12 +50,12 @@ a:focus, button:focus-visible, [role="radio"]:focus-visible, input:focus {{
 .stCaption, [data-testid="stCaptionContainer"] {{ color: #505a5f !important; font-size: 1rem !important; }}
 
 /* ---- Streamlit chrome ------------------------------------------------- */
-[data-testid="stHeader"] {{ background: {BLUE_DARK} !important; height: 3rem; }}
+[data-testid="stHeader"] {{ background: {BLUE_DARK} !important; height: 4.25rem !important; }}
 [data-testid="stHeader"] button, [data-testid="stHeader"] svg {{ color: #fff !important; fill: #fff !important; }}
 [data-testid="stDecoration"], [data-testid="stToolbarActions"], [data-testid="stMainMenu"],
 #MainMenu, footer, [data-testid="stStatusWidget"] {{ display: none !important; }}
 [data-testid="stMainBlockContainer"], .block-container {{
-  padding: 3rem 2.5rem 0 !important; max-width: 1100px;
+  padding: 4.25rem 2.5rem 0 !important; max-width: 1240px;
 }}
 
 /* Top navigation links sit on the dark header: white text, active page underlined in bold. */
@@ -70,17 +70,17 @@ a:focus, button:focus-visible, [role="radio"]:focus-visible, input:focus {{
 /* ---- header + phase banner (our own HTML) ----------------------------- */
 .gov-header {{
   background: {BLUE_DARK}; color: #fff; margin: 0 -2.5rem; padding: 1.25rem 2.5rem 1rem;
-  border-bottom: 10px solid {BLUE}; display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;
+  border-bottom: 10px solid {BLUE}; display: flex; align-items: center; gap: 1rem;
 }}
 .gov-header .mark {{
   width: 42px; height: 42px; border: 3px solid #fff; display: grid; place-items: center;
   font-weight: 700; font-size: 1.05rem; flex: 0 0 auto;
 }}
-.gov-header .name {{ font-size: 1.6rem; font-weight: 700; line-height: 1.1; color: #fff; }}
-.gov-header .tag {{ font-size: 1rem; color: #dbe6f1; }}
+.gov-header .name {{ font-size: 1.75rem; font-weight: 700; line-height: 1.1; color: #fff; }}
+.gov-header .tag {{ font-size: 1.05rem; color: #fff; }}
 .gov-phase {{
   margin: 0 -2.5rem 1.75rem; padding: .7rem 2.5rem; border-bottom: 1px solid {GREY_BORDER};
-  font-size: 1rem; line-height: 1.4; display: flex; gap: .75rem; align-items: baseline;
+  font-size: 1.05rem; line-height: 1.45; display: flex; gap: .75rem; align-items: baseline;
 }}
 .gov-phase .badge {{
   background: {BLUE}; color: #fff; font-weight: 700; font-size: .85rem; letter-spacing: .05em;
@@ -91,7 +91,7 @@ a:focus, button:focus-visible, [role="radio"]:focus-visible, input:focus {{
 /* ---- footer ----------------------------------------------------------- */
 .gov-footer {{
   background: {GREY_BG}; border-top: 1px solid {GREY_BORDER}; margin: 3rem -2.5rem 0; padding: 2rem 2.5rem 2.5rem;
-  font-size: 1rem; line-height: 1.45; color: {TEXT};
+  font-size: 1.05rem; line-height: 1.5; color: {TEXT};
 }}
 .gov-footer h2 {{ font-size: 1.3rem !important; margin: 0 0 .5rem; padding: 0; }}
 .gov-footer .cols {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 2rem; }}
@@ -151,15 +151,130 @@ a:focus, button:focus-visible, [role="radio"]:focus-visible, input:focus {{
 
 /* ---- metrics, tabs, expanders, inputs --------------------------------- */
 [data-testid="stMetric"] {{ border-top: 5px solid {BLUE}; background: {GREY_BG}; padding: .75rem 1rem; }}
-[data-testid="stMetricValue"] {{ font-weight: 700; color: {TEXT}; font-size: 1.75rem !important; }}
+[data-testid="stMetricValue"] {{ font-weight: 700; color: {TEXT}; font-size: 1.6rem !important; line-height: 1.2; }}
 [data-testid="stMetricLabel"] p {{ font-size: 1rem !important; color: #505a5f; }}
 .stTabs [data-baseweb="tab"] {{ font-size: 1.05rem; }}
 .stTabs [aria-selected="true"] {{ font-weight: 700; }}
 [data-testid="stExpander"] details {{ border-radius: 0 !important; }}
 [data-testid="stExpander"] summary p {{ color: {BLUE}; text-decoration: underline; }}
-[data-baseweb="select"] > div, [data-baseweb="input"], textarea {{ border-radius: 0 !important; border: 2px solid {TEXT} !important; }}
 [data-testid="stForm"] {{ border-radius: 0 !important; border: 1px solid {GREY_BORDER} !important; }}
 hr {{ border-color: {GREY_BORDER} !important; }}
+
+/* ======================================================================
+   Big and clear: large text, large touch targets (at least 48px tall),
+   strong borders and obvious selected states. The theme already sets an
+   18px base font (.streamlit/config.toml: baseFontSize).
+   ====================================================================== */
+
+/* Question and field labels: bold and large */
+[data-testid="stWidgetLabel"] p, [data-testid="stWidgetLabel"] {{
+  font-size: 1.15rem !important; font-weight: 700 !important; color: {TEXT} !important; line-height: 1.35;
+}}
+[data-testid="stForm"] .stMarkdown p strong {{ font-size: 1.25rem; }}
+[data-testid="stForm"] [data-testid="stRadio"] {{ padding: .5rem 0 1rem; border-bottom: 1px solid #e5e5e5; }}
+
+/* Radio options: each answer is a large, bordered, clickable tile */
+[data-testid="stRadioGroup"] {{ gap: .6rem !important; flex-wrap: wrap; }}
+[data-testid="stRadioOption"] {{
+  border: 2px solid {GREY_BORDER}; background: #fff; padding: .55rem 1rem .55rem .7rem !important;
+  min-height: 3rem; align-items: center; cursor: pointer; margin: 0 !important;
+}}
+[data-testid="stRadioOption"]:hover {{ border-color: {TEXT}; }}
+[data-testid="stRadioOption"][data-selected="true"] {{
+  border: 3px solid {BLUE}; background: #eef4fa; padding: calc(.55rem - 1px) calc(1rem - 1px) calc(.55rem - 1px) calc(.7rem - 1px) !important;
+}}
+[data-testid="stRadioOption"][data-selected="true"] p {{ font-weight: 700; }}
+[data-testid="stRadioOption"] p {{ font-size: 1.1rem !important; color: {TEXT} !important; }}
+[data-testid="stRadioOption"] > div > div:not([data-testid]) {{ transform: scale(1.45); margin-right: .55rem; }}
+[data-testid="stRadioOption"]:has(input:focus-visible) {{ outline: 3px solid {YELLOW_FOCUS}; outline-offset: 0; box-shadow: 0 0 0 6px {TEXT}; }}
+
+/* Drop-downs, text boxes and the SMS reply box */
+[data-testid="stSelectbox"] [role="group"], [data-testid="stTextInput"] [data-baseweb="input"],
+[data-testid="stNumberInput"] [data-baseweb="input"], [data-testid="stChatInput"] > div {{
+  border: 2px solid {TEXT} !important; border-radius: 0 !important; min-height: 3rem; background: #fff !important;
+}}
+[data-testid="stSelectbox"] input, [data-testid="stTextInput"] input, [data-testid="stChatInput"] textarea {{
+  font-size: 1.1rem !important; color: {TEXT} !important;
+}}
+[data-testid="stSelectbox"] [role="group"]:focus-within, [data-testid="stTextInput"] [data-baseweb="input"]:focus-within,
+[data-testid="stChatInput"] > div:focus-within {{
+  outline: 3px solid {YELLOW_FOCUS} !important; box-shadow: inset 0 0 0 2px {TEXT} !important;
+}}
+[role="listbox"] [role="option"] {{ font-size: 1.1rem !important; min-height: 2.75rem; }}
+
+/* Buttons: tall and easy to hit */
+.stButton button, .stFormSubmitButton button {{ min-height: 3rem; font-weight: 700 !important; font-size: 1.15rem !important; }}
+.stButton button p, .stFormSubmitButton button p {{ font-size: 1.15rem !important; font-weight: 700; }}
+
+/* Sliders */
+[data-testid="stSlider"] [role="slider"] {{ width: 1.6rem !important; height: 1.6rem !important; }}
+[data-testid="stSliderTickBar"], [data-testid="stSliderThumbValue"] {{ font-size: 1rem !important; }}
+
+/* Tabs: large labels and a thick underline on the open tab */
+[data-testid="stTab"] {{ padding: .7rem 1.1rem !important; min-height: 3rem; }}
+[data-testid="stTab"] p {{ font-size: 1.15rem !important; color: {BLUE}; text-decoration: underline; }}
+[data-testid="stTab"][aria-selected="true"] {{ background: #fff; border: 1px solid {GREY_BORDER}; border-bottom: 0; box-shadow: inset 0 5px 0 {BLUE}; }}
+[data-testid="stTab"][aria-selected="true"] p {{ color: {TEXT}; font-weight: 700; text-decoration: none; }}
+
+/* Expanders ("show more" sections) */
+[data-testid="stExpander"] summary {{ min-height: 3rem; padding: .6rem .9rem !important; }}
+[data-testid="stExpander"] summary p {{ font-size: 1.1rem !important; }}
+
+/* Notices, metrics, captions */
+[data-testid="stAlertContainer"] p, [data-testid="stAlertContainer"] li {{ font-size: 1.1rem !important; line-height: 1.45; }}
+[data-testid="stMetricLabel"] p {{ font-size: 1.05rem !important; color: {TEXT} !important; font-weight: 700; }}
+[data-testid="stCaptionContainer"] p {{ font-size: 1.05rem !important; }}
+[data-testid="stMetric"] *, [data-testid="stMetric"] .stMarkdownEllipsis {{
+  white-space: normal !important; overflow: visible !important; text-overflow: clip !important;
+}}
+/* Plain tables (st.table): large text, clear rows */
+[data-testid="stTable"] table {{ border-collapse: collapse; width: 100%; }}
+[data-testid="stTable"] th, [data-testid="stTable"] td {{
+  font-size: 1.05rem !important; padding: .5rem .6rem !important; border-bottom: 1px solid {GREY_BORDER} !important; color: {TEXT};
+}}
+[data-testid="stTable"] th {{ font-weight: 700 !important; }}
+
+/* Sidebar menu: large links with plenty of space between them */
+[data-testid="stSidebarNav"] a {{ min-height: 3rem; padding: .55rem .9rem !important; margin-bottom: .25rem; }}
+[data-testid="stSidebarNav"] a p, [data-testid="stSidebarNav"] a span {{ font-size: 1.15rem !important; }}
+[data-testid="stSidebarNav"] a:not([aria-current="page"]) p {{ color: {BLUE} !important; text-decoration: underline; }}
+[data-testid="stSidebarNav"] a[aria-current="page"] p {{ color: {TEXT} !important; font-weight: 700; }}
+
+/* Top navigation bar (st.navigation position="top"): large white links on the dark header */
+[data-testid="stHeader"] [data-testid="stTopNav"] {{ align-items: center; gap: .25rem; }}
+[data-testid="stHeader"] [data-testid="stTopNavLink"], [data-testid="stHeader"] [data-testid="stTopNavSection"] {{
+  min-height: 3rem; padding: .5rem 1rem !important; border-radius: 0 !important; background: transparent !important;
+  border-bottom: 4px solid transparent; display: flex; align-items: center;
+}}
+[data-testid="stHeader"] [data-testid="stTopNavLink"] p, [data-testid="stHeader"] [data-testid="stTopNavSection"] p {{
+  color: #fff !important; font-size: 1.15rem !important; font-weight: 700;
+}}
+[data-testid="stHeader"] [data-testid="stTopNavSection"] [data-testid="stIconMaterial"] {{ color: #fff !important; font-size: 1.5rem !important; }}
+[data-testid="stHeader"] [data-testid="stTopNavLink"][aria-current="page"] {{ border-bottom-color: #fff; }}
+[data-testid="stHeader"] [data-testid="stTopNavLink"]:hover, [data-testid="stHeader"] [data-testid="stTopNavSection"]:hover {{
+  background: rgba(255, 255, 255, .14) !important;
+}}
+[data-testid="stHeader"] [data-testid="stTopNavLink"]:hover *, [data-testid="stHeader"] [data-testid="stTopNavSection"]:hover * {{ text-decoration: underline; }}
+/* The drop-down lists that open from "For patients" / "For GPs" */
+[data-testid="stTopNavPopover"] {{ border-radius: 0 !important; border: 2px solid {TEXT}; padding: .25rem 0; }}
+[data-testid="stTopNavDropdownLink"] {{ min-height: 3rem; padding: .5rem 1.1rem !important; border-radius: 0 !important; display: flex; align-items: center; }}
+[data-testid="stTopNavDropdownLink"] p {{ font-size: 1.15rem !important; color: {BLUE} !important; text-decoration: underline; }}
+[data-testid="stTopNavDropdownLink"][aria-current="page"] {{ border-left: 5px solid {BLUE}; }}
+[data-testid="stTopNavDropdownLink"][aria-current="page"] p {{ color: {TEXT} !important; font-weight: 700; text-decoration: none; }}
+
+/* SMS conversation bubbles */
+[data-testid="stChatMessage"] p {{ font-size: 1.1rem !important; line-height: 1.45; }}
+
+/* Small screens: keep the page edges and header tidy */
+@media (max-width: 640px) {{
+  [data-testid="stMainBlockContainer"], .block-container {{ padding: 4.25rem 1rem 0 !important; }}
+  .gov-header, .gov-phase, .gov-footer {{ margin-left: -1rem; margin-right: -1rem; padding-left: 1rem; padding-right: 1rem; }}
+  .gov-phase {{ flex-direction: column; gap: .4rem; }}
+  h1 {{ font-size: 2rem !important; }}
+  [data-testid="stTab"] {{ padding: .6rem .7rem !important; }}
+  [data-testid="stTab"] p {{ font-size: 1rem !important; }}
+  .gov-header .mark {{ width: 36px; height: 36px; }}
+}}
 </style>
 """
 
