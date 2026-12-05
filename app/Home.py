@@ -1,64 +1,90 @@
-"""WaitWatch NI landing page: the pitch story and a way into each page."""
+"""WaitWatch NI landing page, laid out like a public health-service start page."""
 
 import common
 import streamlit as st
 
 from waitwatch import flagging as fl
 
-common.page_header("WaitWatch NI", "Keeping watch over patients while they wait for hospital treatment.")
+common.page_header(
+    "Tell us how you are while you wait for hospital treatment",
+    "If you are on a Northern Ireland hospital waiting list for planned treatment, such as a hip or knee "
+    "replacement, you can tell us how your symptoms are affecting you. If you are getting worse, we will ask "
+    "your GP practice to review you.",
+)
 
 s = common.settings()
 data = common.current_data()
+interval = s["checkins"]["interval_weeks"]
 
-st.markdown(
-    """
-### The problem
-Many people in Northern Ireland wait a long time for planned hospital treatment such as a hip or knee
-replacement. While they wait, some get much worse: they lose mobility, sleep and independence. Nobody routinely
-asks them how they are doing, so that decline is often noticed late, or not at all.
+main, side = st.columns([2, 1], gap="large")
 
-### What WaitWatch NI does
-1. **Patients check in** every few weeks by web, SMS, phone or pharmacy, in English or Polish. It takes a
-   12-question function questionnaire. They can also send one extra *"I'm getting worse"* report a month.
-2. **Simple, transparent rules flag meaningful decline.** That means a big enough fall from the patient's own
-   baseline, or a score below a floor. Answers that look unreliable go to a person to check, not straight to a flag.
-3. **Their GP gets a one-page summary** and records whether they confirm the deterioration.
-4. **An equity dashboard** shows who checks in, who gets flagged and how often GPs confirm, by deprivation
-   quintile, so nobody is left out quietly.
+with main:
+    st.markdown(
+        f"""
+Use this service to:
+
+- answer 12 short questions about your daily life, every {interval} weeks
+- tell us once a month, between check-ins, if you feel you are getting worse
+- check in online or by text message, in English or Polish
+
+It takes about 5 minutes.
 """
-)
+    )
+    st.info(
+        "**Checking in does not change your place on the waiting list.** If your answers show you are getting "
+        "worse, your GP practice reviews them and decides what to do. Clinical decisions stay with clinicians."
+    )
+    with st.container(key="start"):
+        st.page_link("pages/1_Patient_Checkin.py", label="Start now  →")
 
-st.success(
-    "**A flag never changes anyone's place in the queue.** It creates a GP review item marked pending, "
-    "confirmed or not confirmed. Clinical prioritisation stays with clinicians.",
-    icon="⚖️",
-)
+    st.markdown(
+        """
+## Before you start
 
+You will need your waiting list reference. In this prototype, you choose a **synthetic demo patient**
+instead, so you do not need any real details.
+
+## Other ways to check in
+
+You can also check in by phone, or at your local community pharmacy. Ask your pharmacist for help.
+"""
+    )
+
+with side:
+    st.markdown("### For health professionals")
+    with st.container(key="card_gp"):
+        st.page_link("pages/2_GP_Summary.py", label="GP summary")
+        st.caption("One page for each flagged patient: score trend, change from baseline and weeks waited.")
+    with st.container(key="card_equity"):
+        st.page_link("pages/3_Equity_Dashboard.py", label="Equity dashboard")
+        st.caption("Check-ins, flags and GP confirmations by deprivation quintile.")
+    with st.container(key="card_sim"):
+        st.page_link("pages/4_Simulation.py", label="Service simulation")
+        st.caption(
+            f"{s['simulation']['n_patients']:,} synthetic patients over {s['simulation']['weeks']} weeks, "
+            "with check-ins on and off."
+        )
+
+st.divider()
+st.markdown("## The service at a glance")
+st.caption(common.SYNTHETIC_LABEL)
 c = st.columns(4)
-c[0].metric("Synthetic patients", f"{len(data['patients']):,}")
+c[0].metric("Patients on the list", f"{len(data['patients']):,}")
 c[1].metric("Check-ins answered", f"{int(data['checkins']['answered'].sum()):,}")
-c[2].metric("Flagged for GP review", f"{len(data['reviews']):,}")
-c[3].metric("Pending review", f"{int((data['reviews']['status'] == fl.REVIEW_PENDING).sum()):,}")
-
-st.markdown("### Try it")
-p = st.columns(4)
-p[0].page_link("pages/1_Patient_Checkin.py", label="**Patient check-in**", icon="📱")
-p[0].caption("Web form and a simulated SMS conversation, in English or Polish.")
-p[1].page_link("pages/2_GP_Summary.py", label="**GP summary**", icon="🩺")
-p[1].caption("One page per flagged patient: trend, change from baseline, weeks waited.")
-p[2].page_link("pages/3_Equity_Dashboard.py", label="**Equity dashboard**", icon="📊")
-p[2].caption("Flags and GP confirmation rate by deprivation quintile.")
-p[3].page_link("pages/4_Simulation.py", label="**Simulation**", icon="🔁")
-p[3].caption(f"{s['simulation']['n_patients']:,} synthetic patients over {s['simulation']['weeks']} weeks, ON vs OFF.")
+c[2].metric("Referred for GP review", f"{len(data['reviews']):,}")
+c[3].metric("Waiting for GP review", f"{int((data['reviews']['status'] == fl.REVIEW_PENDING).sum()):,}")
 
 st.markdown(
     f"""
-### Guardrails
-- **Synthetic data only.** No real patient data is used or requested.
-- **Rule-based flagging, no AI.** Every rule fits in one sentence (see `docs/flagging_logic.md`). Current
-  thresholds: a fall of **{s['flagging']['drop_threshold']}+** points from baseline, or a score below
-  **{s['flagging']['absolute_threshold']}** out of 48.
-- **Placeholder questionnaire.** It is not the Oxford Hip/Knee Score, which is licensed, and is easy to swap.
-- **Every number is a placeholder** until sourced: see `config/settings.yaml` and `docs/assumptions.md`.
+## How your answers are used
+
+1. Your answers give a score out of 48. A higher score means your symptoms affect you less.
+2. We compare it with your first score, taken when you joined the list. If it has fallen by
+   **{s['flagging']['drop_threshold']} points or more**, or is below **{s['flagging']['absolute_threshold']}**,
+   we ask your GP practice to review it.
+3. If an answer looks unusual, a member of staff checks it with you first.
+4. No artificial intelligence (AI) is used. Every rule is published in plain English.
 """
 )
+
+common.page_footer()
