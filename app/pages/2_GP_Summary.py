@@ -110,10 +110,10 @@ with left:
     rcis = [(name, v) for name, v in rcis if pd.notna(v)]
     if rcis:
         names, values = zip(*rcis)
-        colors = ["#dc2626" if v >= rules.rci_threshold else "#94a3b8" for v in values]
+        colors = ["#d4351c" if v >= rules.rci_threshold else "#b1b4b6" for v in values]
         fig = go.Figure(go.Bar(x=values, y=names, orientation="h", marker_color=colors,
                                text=[f"{v:+.2f}" for v in values], textposition="outside", cliponaxis=False))
-        fig.add_vline(x=rules.rci_threshold, line_dash="dash", line_color="#dc2626")
+        fig.add_vline(x=rules.rci_threshold, line_dash="dash", line_color="#d4351c")
         lim = max(3.0, max(abs(v) for v in values) + 1.5)
         fig.update_xaxes(range=[-lim, lim], title="RCI vs baseline (positive = worse)")
         fig.update_yaxes(autorange="reversed")
@@ -137,7 +137,7 @@ with right:
         k, b = np.polyfit(recent["week"].astype(float), recent["composite"].astype(float), 1)
         xs = np.array([recent["week"].min(), recent["week"].max()], dtype=float)
         fig.add_trace(go.Scatter(x=xs, y=k * xs + b, mode="lines", name=f"Trend: {4 * k:+.1f} per 4 weeks",
-                                 line=dict(color="#0f172a", dash="dash")))
+                                 line=dict(color="#0b0c0c", dash="dash")))
     fig.add_hline(y=rules.severe_composite, line_dash="dot", line_color="#7f1d1d",
                   annotation_text=f"Severe ({rules.severe_composite:.0f})", annotation_position="bottom left")
     fig.update_yaxes(range=[0, 100], title="Composite score (0–100, higher = worse)")
@@ -174,3 +174,5 @@ else:
 with st.expander("Full check-in log"):
     log = hist[["week", "date", "status", "composite", "slope", "deterioration_index", "reasons"]].copy()
     st.dataframe(log.round(1), hide_index=True, width="stretch")
+
+common.page_footer()

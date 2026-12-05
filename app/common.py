@@ -27,6 +27,8 @@ import pandas as pd  # noqa: E402
 import plotly.graph_objects as go  # noqa: E402
 import streamlit as st  # noqa: E402
 
+import govstyle  # noqa: E402
+
 from waitwatch import flagging as fl  # noqa: E402  (review statuses: pending / confirmed / not confirmed)
 from waitwatch import scoring as sc  # noqa: E402
 from waitwatch.config import load_settings  # noqa: E402
@@ -36,14 +38,14 @@ from waitwatch.synthetic import classifications_frame, classify_patient_history,
 SYNTHETIC_LABEL = "Synthetic data — illustrative only"
 
 # Restrained palette used on every page
-COLOR_ON = "#1d4ed8"  # check-ins ON / primary
-COLOR_OFF = "#94a3b8"  # check-ins OFF / secondary
+COLOR_ON = "#1d70b8"  # check-ins ON / primary
+COLOR_OFF = "#b1b4b6"  # check-ins OFF / secondary
 STATUS_COLORS = {
     sc.URGENT_SELF_REFER: "#7f1d1d",
-    sc.FLAG_FOR_REVIEW: "#dc2626",
-    sc.HUMAN_CHECK: "#d97706",
-    sc.MONITOR: "#60a5fa",
-    sc.STABLE: "#cbd5e1",
+    sc.FLAG_FOR_REVIEW: "#d4351c",
+    sc.HUMAN_CHECK: "#f47738",
+    sc.MONITOR: "#5694ca",
+    sc.STABLE: "#dee0e2",
 }
 STATUS_LABELS = {
     sc.URGENT_SELF_REFER: "Urgent: told to seek care today",
@@ -60,9 +62,9 @@ STATUS_SHORT = {
     sc.STABLE: "Stable",
 }
 REVIEW_COLORS = {
-    fl.REVIEW_PENDING: "#94a3b8",
-    fl.REVIEW_CONFIRMED: "#dc2626",
-    fl.REVIEW_NOT_CONFIRMED: "#1d4ed8",
+    fl.REVIEW_PENDING: "#b1b4b6",
+    fl.REVIEW_CONFIRMED: "#d4351c",
+    fl.REVIEW_NOT_CONFIRMED: "#1d70b8",
 }
 
 
@@ -82,16 +84,17 @@ def scoring_rules() -> sc.ScoringRules:
 
 
 def page_header(title: str, subtitle: str | None = None) -> None:
-    """Set the page title and show the synthetic-data banner that every page carries."""
-    st.set_page_config(page_title=f"{title} · WaitWatch NI", page_icon="🩺", layout="wide")
+    """Set the page title and show the service header and prototype banner that every page carries."""
+    st.set_page_config(page_title=f"{title} · WaitWatch NI (prototype)", page_icon="🩺", layout="wide")
+    govstyle.header()
     st.title(title)
     if subtitle:
-        st.caption(subtitle)
-    st.info(
-        "**Prototype. All data is synthetic.** No real patient data is used or requested. "
-        "Thresholds and population figures are placeholders.",
-        icon="ℹ️",
-    )
+        st.html(f'<p class="gov-lead">{subtitle}</p>')
+
+
+def page_footer() -> None:
+    """Show the footer (urgent-help numbers and prototype notices). Call at the end of every page."""
+    govstyle.footer()
 
 
 def label_chart(fig: go.Figure, title: str | None = None) -> go.Figure:

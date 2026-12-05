@@ -129,7 +129,7 @@ with c3:
     fig.update_layout(xaxis=quintile_axis, yaxis_title="Flags per 100 patients")
     st.plotly_chart(common.label_chart(fig, "Flag rate by quintile"), width="stretch")
 with c4:
-    fig = go.Figure(go.Bar(x=by_q["group"], y=by_q["Confirmation rate (%)"], marker_color="#dc2626",
+    fig = go.Figure(go.Bar(x=by_q["group"], y=by_q["Confirmation rate (%)"], marker_color="#d4351c",
                            text=by_q["Confirmation rate (%)"].round(0), textposition="outside"))
     fig.update_layout(xaxis=quintile_axis, yaxis_title="Confirmed ÷ all flags (%)", yaxis_range=[0, 100])
     st.plotly_chart(common.label_chart(fig, "GP confirmation rate by quintile"), width="stretch")
@@ -138,7 +138,7 @@ c5, c6 = st.columns(2)
 with c5:
     fig = go.Figure([
         go.Bar(name="Flag rate (per 100 patients)", x=by_s["group"], y=by_s["Flag rate (per 100 patients)"], marker_color=common.COLOR_ON),
-        go.Bar(name="Confirmation rate (%)", x=by_s["group"], y=by_s["Confirmation rate (%)"], marker_color="#dc2626"),
+        go.Bar(name="Confirmation rate (%)", x=by_s["group"], y=by_s["Confirmation rate (%)"], marker_color="#d4351c"),
     ])
     fig.update_layout(barmode="group", yaxis_title="Per 100 patients / %")
     st.plotly_chart(common.label_chart(fig, "Flag rate and confirmation rate by specialty"), width="stretch")
@@ -157,3 +157,5 @@ st.caption(
     "channel use, response rates, deterioration patterns) are PLACEHOLDERS in config/settings.yaml. Differences "
     "between groups here come from those made-up inputs and say nothing about Northern Ireland."
 )
+
+common.page_footer()

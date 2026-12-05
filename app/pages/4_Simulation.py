@@ -141,3 +141,5 @@ if st.toggle("Show sensitivity grid", value=True):
         fig.update_layout(xaxis_title="Response rate multiplier", yaxis_title="Deterioration rate multiplier")
         with col:
             st.plotly_chart(common.label_chart(fig, title), width="stretch")
+
+common.page_footer()

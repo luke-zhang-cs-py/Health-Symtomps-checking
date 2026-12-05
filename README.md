@@ -66,6 +66,7 @@ Anything you submit lives only in your browser session. Use "Reset demo" on the 
 app/
   Home.py                    landing page + pitch story
   common.py                  shared page helpers (data, chart labels, EN/PL text)
+  govstyle.py                public-sector look: header, phase banner, footer, CSS
   pages/1_Patient_Checkin.py web form + simulated SMS, EN/PL
   pages/2_GP_Summary.py      ranked GP review queue + one page per patient
   pages/3_Equity_Dashboard.py
@@ -100,6 +101,7 @@ data/                        generated files (gitignored except data/sample/)
 - **Placeholder questions**, modelled on Oxford Hip/Knee, SNOT-22, VFQ-25, PHQ-2 and menorrhagia questionnaires but in our own words and not validated. See [`docs/questionnaire_design.md`](docs/questionnaire_design.md).
 - **No LLM.** If one is ever added, it may only rewrite or translate the GP summary, behind a toggle, labelled "AI-generated — check before use".
 - **Every chart is labelled** "Synthetic data — illustrative only".
+- **Looks like a public health service, says it isn't one.** `app/govstyle.py` gives every page a UK public-sector style (service header, prototype phase banner, green start button, footer with 999 and Lifeline numbers). It uses no real government logo, crest or typeface, and every page states that this is not an official government or HSC service.
 
 ## Team workflow
 
