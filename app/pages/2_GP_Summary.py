@@ -91,7 +91,7 @@ st.caption(
     f"{bank.specialties[p['specialty']].label['en']} · {p['trust']} Trust · {p['sex']}, {p['age']} · checks in by "
     f"{p['channel']} · joined the list {p['date_added']}"
 )
-m = st.columns(6)
+m = st.columns(3) + st.columns(3)  # two rows of three, so every box has room
 m[0].metric("Weeks waited", int(p["weeks_waited"]))
 m[1].metric("Status", common.STATUS_SHORT[cur["status"]], help=common.STATUS_LABELS[cur["status"]])
 m[2].metric("Deterioration index", "—" if pd.isna(cur["deterioration_index"]) else f"{cur['deterioration_index']:.0f}/100")
@@ -104,7 +104,7 @@ st.markdown("\n".join(f"- {r}" for r in cur["reasons"].split(" | ")))
 
 # --- RCI and trend -----------------------------------------------------------
 rc_domains = [k for k, d in bank.domains.items() if d.reliable_change]
-left, right = st.columns(2)
+left, right = st.columns([1, 1], gap="large")
 with left:
     rcis = [(bank.domains[d].label["en"], cur.get(f"rci_{d}")) for d in rc_domains]
     rcis = [(name, v) for name, v in rcis if pd.notna(v)]
@@ -160,7 +160,7 @@ if pid not in reviews.index:
     st.caption("This patient has no GP review item (they have not been flagged for review).")
 else:
     st.caption("Recording a decision updates this review item only. **Hospital waiting-list position is never changed by WaitWatch.**")
-    b1, b2, b3, _ = st.columns([1, 1, 1, 3])
+    b1, b2, b3 = st.columns(3)
     if b1.button("Confirm deterioration", type="primary"):
         common.set_review_status(pid, fl.REVIEW_CONFIRMED)
         st.rerun()
