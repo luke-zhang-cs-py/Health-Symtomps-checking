@@ -58,15 +58,6 @@ a:focus, button:focus-visible, [role="radio"]:focus-visible, input:focus {{
   padding: 4.25rem 2.5rem 0 !important; max-width: 1240px;
 }}
 
-/* Top navigation links sit on the dark header: white text, active page underlined in bold. */
-[data-testid="stHeader"] [data-testid="stTopNavLink"], [data-testid="stHeader"] [data-testid="stTopNavLink"] span,
-[data-testid="stHeader"] [data-testid="stTopNavLink"] p {{ color: #fff !important; text-decoration: none !important; }}
-[data-testid="stHeader"] [data-testid="stTopNavLink"]:hover {{ background: rgba(255, 255, 255, .12) !important; }}
-[data-testid="stHeader"] [data-testid="stTopNavLink"][aria-current="page"] {{
-  background: rgba(255, 255, 255, .18) !important; box-shadow: inset 0 -3px 0 #fff;
-}}
-[data-testid="stHeader"] [data-testid="stTopNavLink"][aria-current="page"] span {{ font-weight: 700; }}
-
 /* ---- header + phase banner (our own HTML) ----------------------------- */
 .gov-header {{
   background: {BLUE_DARK}; color: #fff; margin: 0 -2.5rem; padding: 1.25rem 2.5rem 1rem;
@@ -246,8 +237,9 @@ hr {{ border-color: {GREY_BORDER} !important; }}
   min-height: 3rem; padding: .5rem 1rem !important; border-radius: 0 !important; background: transparent !important;
   border-bottom: 4px solid transparent; display: flex; align-items: center;
 }}
-[data-testid="stHeader"] [data-testid="stTopNavLink"] p, [data-testid="stHeader"] [data-testid="stTopNavSection"] p {{
-  color: #fff !important; font-size: 1.15rem !important; font-weight: 700;
+[data-testid="stHeader"] [data-testid="stTopNavLink"] p, [data-testid="stHeader"] [data-testid="stTopNavSection"] p,
+[data-testid="stHeader"] [data-testid="stTopNavLink"] span {{
+  color: #fff !important; font-size: 1.15rem !important; font-weight: 700; text-decoration: none;
 }}
 [data-testid="stHeader"] [data-testid="stTopNavSection"] [data-testid="stIconMaterial"] {{ color: #fff !important; font-size: 1.5rem !important; }}
 [data-testid="stHeader"] [data-testid="stTopNavLink"][aria-current="page"] {{ border-bottom-color: #fff; }}
@@ -255,7 +247,7 @@ hr {{ border-color: {GREY_BORDER} !important; }}
   background: rgba(255, 255, 255, .14) !important;
 }}
 [data-testid="stHeader"] [data-testid="stTopNavLink"]:hover *, [data-testid="stHeader"] [data-testid="stTopNavSection"]:hover * {{ text-decoration: underline; }}
-/* The drop-down lists that open from "For patients" / "For GPs" */
+/* Drop-down lists, used if the navigation is ever grouped into sections again */
 [data-testid="stTopNavPopover"] {{ border-radius: 0 !important; border: 2px solid {TEXT}; padding: .25rem 0; }}
 [data-testid="stTopNavDropdownLink"] {{ min-height: 3rem; padding: .5rem 1.1rem !important; border-radius: 0 !important; display: flex; align-items: center; }}
 [data-testid="stTopNavDropdownLink"] p {{ font-size: 1.15rem !important; color: {BLUE} !important; text-decoration: underline; }}
