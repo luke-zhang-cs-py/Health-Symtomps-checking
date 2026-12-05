@@ -14,7 +14,7 @@ from __future__ import annotations
 import streamlit as st
 
 SERVICE_NAME = "WaitWatch NI"
-SERVICE_TAGLINE = "Health and care while you wait · Northern Ireland"
+SERVICE_TAGLINE = "For GP practices · Northern Ireland"
 SOURCE_URL = "https://github.com/luke-zhang-cs-py/Health-Symtomps-checking"
 
 # Colours (kept in one place so charts and CSS agree)
@@ -57,6 +57,15 @@ a:focus, button:focus-visible, [role="radio"]:focus-visible, input:focus {{
 [data-testid="stMainBlockContainer"], .block-container {{
   padding: 3rem 2.5rem 0 !important; max-width: 1100px;
 }}
+
+/* Top navigation links sit on the dark header: white text, active page underlined in bold. */
+[data-testid="stHeader"] [data-testid="stTopNavLink"], [data-testid="stHeader"] [data-testid="stTopNavLink"] span,
+[data-testid="stHeader"] [data-testid="stTopNavLink"] p {{ color: #fff !important; text-decoration: none !important; }}
+[data-testid="stHeader"] [data-testid="stTopNavLink"]:hover {{ background: rgba(255, 255, 255, .12) !important; }}
+[data-testid="stHeader"] [data-testid="stTopNavLink"][aria-current="page"] {{
+  background: rgba(255, 255, 255, .18) !important; box-shadow: inset 0 -3px 0 #fff;
+}}
+[data-testid="stHeader"] [data-testid="stTopNavLink"][aria-current="page"] span {{ font-weight: 700; }}
 
 /* ---- header + phase banner (our own HTML) ----------------------------- */
 .gov-header {{
@@ -166,8 +175,8 @@ def header(lead: str | None = None) -> None:
 </div>
 <div class="gov-phase">
   <span class="badge">Prototype</span>
-  <span>This is a student hackathon prototype, <strong>not an official government or Health and Social Care (HSC)
-  service</strong>. All data is synthetic. Do not enter real personal or medical details.</span>
+  <span>This is a student hackathon prototype for GP practices, <strong>not an official government or Health and
+  Social Care (HSC) service</strong>. All patient data is synthetic. Do not enter real patient details.</span>
 </div>
 """
     )
@@ -180,17 +189,17 @@ def footer() -> None:
 <div class="gov-footer" role="contentinfo">
   <div class="cols">
     <div class="urgent">
-      <h2>Get help now</h2>
-      <p><strong>In an emergency, call 999.</strong></p>
-      <p>If you need medical help that can't wait, contact your GP practice. When it is closed, contact your
-      GP out-of-hours service.</p>
-      <p>Feeling in distress or despair? Call Lifeline free on <strong>0808 808 8000</strong>, any time.</p>
+      <h2>Clinical safety</h2>
+      <p>Scores, flags and possible conditions support clinical judgement. They do not replace it, and they are
+      not a diagnosis.</p>
+      <p>A flag never changes anyone's place on a waiting list.</p>
+      <p>Signposting for patients: <strong>999</strong> in an emergency; Lifeline <strong>0808 808 8000</strong>;
+      Samaritans <strong>116 123</strong>.</p>
     </div>
     <div>
       <h2>About this prototype</h2>
-      <p>{SERVICE_NAME} shows how anyone could check their symptoms and get a simple report, and how patients on
-      hospital waiting lists could tell the health service how they are doing while they wait. A flag never
-      changes anyone's place on the waiting list.</p>
+      <p>{SERVICE_NAME} shows how a GP practice could triage patients' health checks and keep watch over
+      patients on hospital waiting lists, using simple rules anyone can read.</p>
       <p>Every number on this site is synthetic or a placeholder.</p>
     </div>
     <div>
