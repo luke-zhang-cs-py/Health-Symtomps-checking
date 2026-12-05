@@ -1,6 +1,6 @@
 # WaitWatch NI
 
-**Patients on Northern Ireland hospital waiting lists report how they're doing while they wait. Simple rules flag meaningful decline for GP review, and an equity dashboard checks that nobody is quietly left out.**
+**A dashboard for Northern Ireland GP practices. It triages patients' health checks by severity, flags patients on hospital waiting lists who are getting worse, and checks that nobody is quietly left out. Every rule is simple and published.**
 
 **▶ Live demo: [luke-zhang-cs-py.github.io/Health-Symtomps-checking/](https://luke-zhang-cs-py.github.io/Health-Symtomps-checking/)**. It runs in your browser with nothing to install. The first load takes 20–60 seconds.
 
@@ -10,14 +10,15 @@
 
 **Problem.** People can wait a long time for planned treatment such as a hip or knee replacement, and some get much worse while they wait. Nobody routinely asks how they are, so decline is noticed late or not at all.
 
-**What we built.** The app has two tabs: **For patients** and **For GPs**.
+**What we built.** A website for **GP practice staff only**. Its pages are:
 
-1. **Health check (for anyone)**: a 7-part survey covering a 0–10 pain slider, age/gender/weight/height, prior conditions, activity/smoking/alcohol, symptoms and their effect on work and life, how long it has lasted, and extra notes. It returns a simple report with a **severity score out of 100**, what to do next, and the **top 3 possible conditions** to ask about. Red-flag symptoms (e.g. chest pain) trigger an urgent warning. The GP tab lists every report, most severe first. All rule-based; see [`docs/health_check.md`](docs/health_check.md).
-1. **Patient check-in**: a 12-question function questionnaire by web or SMS (with phone and pharmacy as other channels), in English or Polish, every 12 weeks. Patients can also send one extra *"I'm getting worse"* report a month.
-2. **Transparent, rule-based flagging**: a flag fires on a big enough fall from the patient's own baseline, or a very low score. Unreliable-looking answers go to a person first. No AI.
-3. **GP summary**: one page per flagged patient showing trend, change from baseline and weeks waited, with confirm / not confirm buttons.
+1. **Practice dashboard**: what is waiting today. It shows health checks to review, unreviewed red flags (named at the top) and waiting-list flags pending review.
+2. **Health check reports**: the inbox of patients' health checks. Each one covers pain (0–10), age/gender/weight/height, prior conditions, activity/smoking/alcohol, symptoms and their effect on work and life, how long, and notes. Each report gets a **severity score out of 100**, a suggested action and the **top 3 possible conditions** to consider. Red flags come first, and staff record a decision for each report. All rule-based; see [`docs/health_check.md`](docs/health_check.md).
+3. **Waiting-list flags**: one page per patient on a hospital waiting list whose 12-question check-ins suggest decline. It shows the trend, change from baseline and weeks waited, with confirm / not confirm buttons. A flag fires on a big enough fall from the patient's own baseline, or a very low score. Unreliable-looking answers go to a person first. No AI.
 4. **Equity dashboard**: check-ins, flag rate and GP confirmation rate by deprivation quintile.
 5. **Simulation**: 20,000 synthetic patients over two years, comparing check-ins ON and OFF, with sliders and a sensitivity grid.
+
+There is no patient-facing page on the site. The health checks and waiting-list check-ins the GP pages show are all synthetic.
 
 **The guardrail that matters:** *a flag never changes anyone's place in the queue.* It only creates a GP review item marked pending, confirmed or not confirmed.
 
@@ -51,33 +52,29 @@ python -m http.server -d _site 8000     # ...and preview it at http://localhost:
 
 ### A 2-minute demo
 
-The navigation bar at the top has an **Overview** page, a **For patients** menu and a **For GPs** menu.
+1. **Practice dashboard**: the counts at the top, and the red banner naming the unreviewed red-flag health checks.
+2. **Health check reports**: the chest-tightness case (HC-0003) is near the top. Open it to see the score, the urgent action and the top 3 possible conditions. Pick **Same-day appointment** and watch "To review" drop. Try **Red flags only** and **Hide reviewed**.
+3. **Waiting-list flags**: pick a flagged patient. Look at the trend and the item changes, then click **Confirm deterioration**.
+4. **Equity dashboard**: flag rate against confirmation rate by quintile, and what each pattern might mean.
+5. **Simulation**: move the sliders (try halving the response rate) and look at the sensitivity grid.
 
-1. **Health check** (For patients): click **Fill in example answers**, then **See my report**. You get a severity score out of 100, next steps and the top 3 possible conditions. Then open **Health check reports** (For GPs): your report is in the list next to three synthetic ones. The red-flag example (chest tightness) is at the top.
-1. **Patient check-in**: pick a demo patient, answer mostly "A lot" and send. A big sudden fall goes to *human review* first (implausible jump). Send the same answers again and the patient is **flagged**. Try **Polski** and the **SMS** tab.
-2. **GP summary**: the patient you just flagged is at the top, marked *NEW this session*. Look at the trend and the item changes, then click **Confirm deterioration**.
-3. **Equity dashboard**: flag rate against confirmation rate by quintile, and what each pattern might mean.
-4. **Simulation**: move the sliders (try halving the response rate) and look at the sensitivity grid.
-
-Anything you submit lives only in your browser session. Use "Reset demo" on the Patient page to start again.
+Decisions you record live only in your browser session.
 
 ## What's where
 
 ```
 app/
-  Home.py                    entry point: top navigation with "For patients" and "For GPs" tabs
-  overview.py                start page: both patient services and the GP tools
-  common.py                  shared page helpers (data, chart labels, EN/PL text, health-check report)
+  Home.py                    entry point: the top navigation (every page is for GP practices)
+  overview.py                practice dashboard: what's waiting, links to each tool
+  common.py                  shared page helpers (data, chart labels, health-check report)
   govstyle.py                public-sector look: header, phase banner, footer, CSS
-  pages/0_Health_Check.py    health-check survey + report (patients)
-  pages/5_Health_Check_Reports.py  every health-check report, most severe first (GPs)
-  pages/1_Patient_Checkin.py web form + simulated SMS, EN/PL
-  pages/2_GP_Summary.py      one page per flagged patient
+  pages/5_Health_Check_Reports.py  health-check inbox, red flags first, with decisions
+  pages/2_GP_Summary.py      waiting-list flags: one page per flagged patient
   pages/3_Equity_Dashboard.py
   pages/4_Simulation.py
 waitwatch/                   all logic lives here (no Streamlit), so it can be tested
   questionnaire.py           placeholder 12-item questionnaire, scored 0–48 (higher = better)
-  health_check.py            health-check severity score (0–100) + top 3 possible conditions, rule-based
+  health_check.py            health-check severity score (0–100), top 3 possible conditions, synthetic inbox
   flagging.py                deterministic rules: no ML, no LLM
   synthetic.py               seeded synthetic patient generator
   simulation.py              two-year forward simulation, check-ins ON vs OFF
@@ -112,7 +109,7 @@ data/                        generated files (gitignored except data/sample/)
 | Area | State |
 |---|---|
 | [Live demo on GitHub Pages](https://luke-zhang-cs-py.github.io/Health-Symtomps-checking/) | ✅ deploys on every merge to `main` |
-| Health check survey, report and GP list + tests | ✅ working prototype |
+| Health check inbox, reports and decisions + tests | ✅ working prototype |
 | Clinician review of the health-check conditions table | ❌ TODO, see `docs/health_check.md` |
 | Flagging rules + tests | ✅ done |
 | Synthetic generator + tests | ✅ done |

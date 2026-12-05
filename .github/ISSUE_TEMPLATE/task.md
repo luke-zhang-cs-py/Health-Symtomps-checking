@@ -5,7 +5,7 @@ title: "[area] short description"
 labels: task
 ---
 
-**Area:** patient page / GP page / dashboard / simulation / docs-pitch / core logic
+**Area:** health check reports / waiting-list flags / dashboard / simulation / docs-pitch / core logic
 
 **What needs doing**
 <!-- One or two sentences. If it is bigger than half a day, split it. -->

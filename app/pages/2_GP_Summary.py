@@ -14,8 +14,8 @@ from waitwatch import flagging as fl
 from waitwatch import questionnaire as q
 
 common.page_header(
-    "GP summary",
-    "One page per flagged patient. Your decision updates the review item only. It never changes queue position.",
+    "Waiting-list flags",
+    "One page per flagged patient on a hospital waiting list. Your decision updates the review item only. It never changes queue position.",
 )
 
 data = common.current_data()

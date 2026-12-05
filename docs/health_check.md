@@ -1,18 +1,20 @@
-# Health check: how the survey is scored
+# Health check: how reports are scored
 
-The **Health check** (in the *For patients* tab) is a short survey anyone can fill in. It reads every answer, including the free-text boxes, and produces a simple report:
+The **Health check reports** page is the GP practice's inbox of patients' health checks. Each health check is a patient's answers to seven groups of questions. The page reads every answer, including free text, and produces a simple report:
 
-- a **severity score out of 100**, with a band and what to do next
-- the **essential information** from the survey (pain, how long, effect on daily life, age, BMI, prior conditions, lifestyle, symptoms, notes)
-- the **top 3 possible conditions** to ask a pharmacist or GP about, each with the reasons it was suggested
+- a **severity score out of 100**, with a band and a suggested action for the practice
+- the **essential information** (pain, how long, effect on daily life, age, BMI, prior conditions, lifestyle, symptoms, notes)
+- the **top 3 possible conditions** to consider, each with the reasons it was suggested
 
-The same report appears in the *For GPs* tab under **Health check reports**, sorted with red flags first and then by score.
+The inbox lists red flags first, then by score. Staff record a decision for each report (pharmacy advice, routine appointment, same-day appointment, advised to call 999). The practice dashboard counts what is still unreviewed.
+
+**The site is GP-only.** There is no patient-facing form. In this prototype the inbox holds 30 synthetic health checks: three hand-written examples, plus 27 generated from a fixed seed by `synthetic_submissions()` in `waitwatch/health_check.py`. Each generated patient is built around one condition in the table. Settings are under `health_check.synthetic` in `config/settings.yaml`.
 
 > ⚠️ **This is a prototype, not a triage tool.** It doesn't diagnose anything. Every weight and every row of the conditions table is an unsourced team assumption (see [`assumptions.md`](assumptions.md#health-check)). A clinician must review it before anyone presents it as more than a demo. There is no ML or LLM: everything below is a rule you can read.
 
 Code: [`waitwatch/health_check.py`](../waitwatch/health_check.py). Weights: `health_check:` in [`config/settings.yaml`](../config/settings.yaml). Symptoms and conditions: [`config/conditions.yaml`](../config/conditions.yaml).
 
-## The seven questions
+## What each health check contains
 
 | # | Question | Used for |
 |---|---|---|
@@ -38,16 +40,16 @@ The score adds five parts. Each part is capped, and the caps add up to 100.
 | How long | 10 | under a day 2 · 1–7 days 4 · 1–4 weeks 6 · 1–3 months 8 · 3–12 months 9 · over a year 10 |
 | Risk factors | 15 | age 65+ 4 (80+ 6) · BMI 30+ 2 (40+ 4) or under 18.5 2 · 2 per prior condition (up to 3) · smoking now 3 · over 14 units of alcohol a week 2 · mostly inactive 1 |
 
-**Red flags.** Some symptoms (chest pain, struggling to breathe, one-sided weakness or slurred speech, sudden worst-ever headache, blood in poo, new confusion, thoughts of self-harm) raise the score to **at least 80** and show an urgent message at the top of the report. For self-harm the message gives Lifeline (0808 808 8000) and Samaritans (116 123) as well as 999.
+**Red flags.** Some symptoms (chest pain, struggling to breathe, one-sided weakness or slurred speech, sudden worst-ever headache, blood in poo, new confusion, thoughts of self-harm) raise the score to **at least 80**. They also put an urgent action at the top of the report: contact the patient today. For self-harm, the action points to the practice's suicide-risk pathway and lists crisis lines for the patient.
 
 **Bands and advice.**
 
-| Score | Band | What to do next |
+| Score | Band | Suggested action |
 |---|---|---|
-| 0–24 | Mild | Self-care; a pharmacist can advise |
-| 25–49 | Moderate | Pharmacist, or a routine GP appointment if it isn't improving |
-| 50–74 | Significant | GP appointment in the next few days |
-| 75–100 | Severe | GP practice today (or out-of-hours); 999 in an emergency |
+| 0–24 | Mild | Self-care advice; signpost to a community pharmacy |
+| 25–49 | Moderate | Pharmacy first, or a routine appointment if it isn't improving |
+| 50–74 | Significant | Offer an appointment within the next few days |
+| 75–100 | Severe | Same-day assessment |
 
 ## Top 3 possible conditions
 
@@ -58,10 +60,8 @@ The score adds five parts. Each part is capped, and the caps add up to 100.
 3. **× 0.5 if the duration doesn't fit**: a "short" condition (like a cold) reported as lasting 3+ months, or a "long" one (like osteoarthritis) reported as lasting under a week.
 4. Capped at 100%. Conditions under 15% are dropped.
 
-The three highest are shown, each with what it is, who to see, and why it was suggested ("You reported: …", "Risk factors: …"). If nothing reaches 15%, the report says there isn't enough information and points to a pharmacist or GP.
+The three highest are shown, each with what it is, the usual route (e.g. pharmacist, GP, 999), and why it was suggested ("Patient reported: …", "Risk factors: …"). If nothing reaches 15%, the report says no condition matched well enough and to assess clinically.
 
-## Privacy
+## Data
 
-The survey runs entirely in the browser (on the live demo, through stlite). Answers are kept only in that browser tab's session so the GP tab can show them; nothing is saved to disk or sent anywhere, and closing the tab forgets it. The page asks people not to enter their name or anything that identifies them.
-
-Note for the team: the repo rule is "synthetic data only, never ask anyone for real data". The survey asks a visitor about their own health, even though it never leaves their browser. Agree as a team how you want to present this before the pitch.
+Every health check on the site is synthetic and describes no real person. Decisions staff record live only in the browser tab's session. Nothing is saved to disk or sent anywhere.

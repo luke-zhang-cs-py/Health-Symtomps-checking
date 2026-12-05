@@ -14,7 +14,7 @@ from __future__ import annotations
 import streamlit as st
 
 SERVICE_NAME = "WaitWatch NI"
-SERVICE_TAGLINE = "Health and care while you wait · Northern Ireland"
+SERVICE_TAGLINE = "For GP practices · Northern Ireland"
 SOURCE_URL = "https://github.com/luke-zhang-cs-py/Health-Symtomps-checking"
 
 # Colours (kept in one place so charts and CSS agree)
@@ -237,8 +237,9 @@ hr {{ border-color: {GREY_BORDER} !important; }}
   min-height: 3rem; padding: .5rem 1rem !important; border-radius: 0 !important; background: transparent !important;
   border-bottom: 4px solid transparent; display: flex; align-items: center;
 }}
-[data-testid="stHeader"] [data-testid="stTopNavLink"] p, [data-testid="stHeader"] [data-testid="stTopNavSection"] p {{
-  color: #fff !important; font-size: 1.15rem !important; font-weight: 700;
+[data-testid="stHeader"] [data-testid="stTopNavLink"] p, [data-testid="stHeader"] [data-testid="stTopNavSection"] p,
+[data-testid="stHeader"] [data-testid="stTopNavLink"] span {{
+  color: #fff !important; font-size: 1.15rem !important; font-weight: 700; text-decoration: none;
 }}
 [data-testid="stHeader"] [data-testid="stTopNavSection"] [data-testid="stIconMaterial"] {{ color: #fff !important; font-size: 1.5rem !important; }}
 [data-testid="stHeader"] [data-testid="stTopNavLink"][aria-current="page"] {{ border-bottom-color: #fff; }}
@@ -246,7 +247,7 @@ hr {{ border-color: {GREY_BORDER} !important; }}
   background: rgba(255, 255, 255, .14) !important;
 }}
 [data-testid="stHeader"] [data-testid="stTopNavLink"]:hover *, [data-testid="stHeader"] [data-testid="stTopNavSection"]:hover * {{ text-decoration: underline; }}
-/* The drop-down lists that open from "For patients" / "For GPs" */
+/* Drop-down lists, used if the navigation is ever grouped into sections again */
 [data-testid="stTopNavPopover"] {{ border-radius: 0 !important; border: 2px solid {TEXT}; padding: .25rem 0; }}
 [data-testid="stTopNavDropdownLink"] {{ min-height: 3rem; padding: .5rem 1.1rem !important; border-radius: 0 !important; display: flex; align-items: center; }}
 [data-testid="stTopNavDropdownLink"] p {{ font-size: 1.15rem !important; color: {BLUE} !important; text-decoration: underline; }}
@@ -281,8 +282,8 @@ def header(lead: str | None = None) -> None:
 </div>
 <div class="gov-phase">
   <span class="badge">Prototype</span>
-  <span>This is a student hackathon prototype, <strong>not an official government or Health and Social Care (HSC)
-  service</strong>. All data is synthetic. Do not enter real personal or medical details.</span>
+  <span>This is a student hackathon prototype for GP practices, <strong>not an official government or Health and
+  Social Care (HSC) service</strong>. All patient data is synthetic. Do not enter real patient details.</span>
 </div>
 """
     )
@@ -295,17 +296,17 @@ def footer() -> None:
 <div class="gov-footer" role="contentinfo">
   <div class="cols">
     <div class="urgent">
-      <h2>Get help now</h2>
-      <p><strong>In an emergency, call 999.</strong></p>
-      <p>If you need medical help that can't wait, contact your GP practice. When it is closed, contact your
-      GP out-of-hours service.</p>
-      <p>Feeling in distress or despair? Call Lifeline free on <strong>0808 808 8000</strong>, any time.</p>
+      <h2>Clinical safety</h2>
+      <p>Scores, flags and possible conditions support clinical judgement. They do not replace it, and they are
+      not a diagnosis.</p>
+      <p>A flag never changes anyone's place on a waiting list.</p>
+      <p>Signposting for patients: <strong>999</strong> in an emergency; Lifeline <strong>0808 808 8000</strong>;
+      Samaritans <strong>116 123</strong>.</p>
     </div>
     <div>
       <h2>About this prototype</h2>
-      <p>{SERVICE_NAME} shows how anyone could check their symptoms and get a simple report, and how patients on
-      hospital waiting lists could tell the health service how they are doing while they wait. A flag never
-      changes anyone's place on the waiting list.</p>
+      <p>{SERVICE_NAME} shows how a GP practice could triage patients' health checks and keep watch over
+      patients on hospital waiting lists, using simple rules anyone can read.</p>
       <p>Every number on this site is synthetic or a placeholder.</p>
     </div>
     <div>
