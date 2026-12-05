@@ -50,12 +50,12 @@ a:focus, button:focus-visible, [role="radio"]:focus-visible, input:focus {{
 .stCaption, [data-testid="stCaptionContainer"] {{ color: #505a5f !important; font-size: 1rem !important; }}
 
 /* ---- Streamlit chrome ------------------------------------------------- */
-[data-testid="stHeader"] {{ background: {BLUE_DARK} !important; height: 3rem; }}
+[data-testid="stHeader"] {{ background: {BLUE_DARK} !important; height: 4.25rem !important; }}
 [data-testid="stHeader"] button, [data-testid="stHeader"] svg {{ color: #fff !important; fill: #fff !important; }}
 [data-testid="stDecoration"], [data-testid="stToolbarActions"], [data-testid="stMainMenu"],
 #MainMenu, footer, [data-testid="stStatusWidget"] {{ display: none !important; }}
 [data-testid="stMainBlockContainer"], .block-container {{
-  padding: 3rem 2.5rem 0 !important; max-width: 1240px;
+  padding: 4.25rem 2.5rem 0 !important; max-width: 1240px;
 }}
 
 /* ---- header + phase banner (our own HTML) ----------------------------- */
@@ -231,12 +231,34 @@ hr {{ border-color: {GREY_BORDER} !important; }}
 [data-testid="stSidebarNav"] a:not([aria-current="page"]) p {{ color: {BLUE} !important; text-decoration: underline; }}
 [data-testid="stSidebarNav"] a[aria-current="page"] p {{ color: {TEXT} !important; font-weight: 700; }}
 
+/* Top navigation bar (st.navigation position="top"): large white links on the dark header */
+[data-testid="stHeader"] [data-testid="stTopNav"] {{ align-items: center; gap: .25rem; }}
+[data-testid="stHeader"] [data-testid="stTopNavLink"], [data-testid="stHeader"] [data-testid="stTopNavSection"] {{
+  min-height: 3rem; padding: .5rem 1rem !important; border-radius: 0 !important; background: transparent !important;
+  border-bottom: 4px solid transparent; display: flex; align-items: center;
+}}
+[data-testid="stHeader"] [data-testid="stTopNavLink"] p, [data-testid="stHeader"] [data-testid="stTopNavSection"] p {{
+  color: #fff !important; font-size: 1.15rem !important; font-weight: 700;
+}}
+[data-testid="stHeader"] [data-testid="stTopNavSection"] [data-testid="stIconMaterial"] {{ color: #fff !important; font-size: 1.5rem !important; }}
+[data-testid="stHeader"] [data-testid="stTopNavLink"][aria-current="page"] {{ border-bottom-color: #fff; }}
+[data-testid="stHeader"] [data-testid="stTopNavLink"]:hover, [data-testid="stHeader"] [data-testid="stTopNavSection"]:hover {{
+  background: rgba(255, 255, 255, .14) !important;
+}}
+[data-testid="stHeader"] [data-testid="stTopNavLink"]:hover *, [data-testid="stHeader"] [data-testid="stTopNavSection"]:hover * {{ text-decoration: underline; }}
+/* The drop-down lists that open from "For patients" / "For GPs" */
+[data-testid="stTopNavPopover"] {{ border-radius: 0 !important; border: 2px solid {TEXT}; padding: .25rem 0; }}
+[data-testid="stTopNavDropdownLink"] {{ min-height: 3rem; padding: .5rem 1.1rem !important; border-radius: 0 !important; display: flex; align-items: center; }}
+[data-testid="stTopNavDropdownLink"] p {{ font-size: 1.15rem !important; color: {BLUE} !important; text-decoration: underline; }}
+[data-testid="stTopNavDropdownLink"][aria-current="page"] {{ border-left: 5px solid {BLUE}; }}
+[data-testid="stTopNavDropdownLink"][aria-current="page"] p {{ color: {TEXT} !important; font-weight: 700; text-decoration: none; }}
+
 /* SMS conversation bubbles */
 [data-testid="stChatMessage"] p {{ font-size: 1.1rem !important; line-height: 1.45; }}
 
 /* Small screens: keep the page edges and header tidy */
 @media (max-width: 640px) {{
-  [data-testid="stMainBlockContainer"], .block-container {{ padding: 3rem 1rem 0 !important; }}
+  [data-testid="stMainBlockContainer"], .block-container {{ padding: 4.25rem 1rem 0 !important; }}
   .gov-header, .gov-phase, .gov-footer {{ margin-left: -1rem; margin-right: -1rem; padding-left: 1rem; padding-right: 1rem; }}
   .gov-phase {{ flex-direction: column; gap: .4rem; }}
   h1 {{ font-size: 2rem !important; }}
