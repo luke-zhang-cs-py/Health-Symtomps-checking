@@ -23,6 +23,21 @@ When you source a value, replace the label with the citation (author, title, yea
 | `flagging.extra_reports.max_per_window` / `window_days` | 1 per 30 days | Cap on extra (unscheduled) reports | ASSUMPTION — unsourced (set in the project brief) |
 | `checkins.interval_weeks` | 12 weeks | Time between scheduled check-ins | ASSUMPTION — unsourced |
 
+## Health check
+
+The patient health-check survey. Full explanation in [`health_check.md`](health_check.md). The symptom weights and the conditions table are in `config/conditions.yaml`.
+
+| Setting | Value | What it means | Source |
+|---|---|---|---|
+| `health_check.max_points` | pain 30, symptoms 25, impact 20, duration 10, risk 15 | Caps on each part of the 0–100 severity score | ASSUMPTION — unsourced |
+| `health_check.impact_points` | none 0, mild 6, moderate 13, severe 20 | Points for effect on work and daily life | ASSUMPTION — unsourced |
+| `health_check.duration_points` | 2, 4, 6, 8, 9, 10 (under a day → over a year) | Points for how long it has lasted | ASSUMPTION — unsourced |
+| `health_check.risk_points` | age 65+ 4 / 80+ 6; BMI 30+ 2 / 40+ 4 / under 18.5 2; 2 per prior condition (max 3); smoker 3; alcohol over 14 units 2; sedentary 1 | Risk-factor points | ASSUMPTION — unsourced. The 14-units line follows the UK low-risk drinking guideline; the BMI cut-offs follow the standard WHO bands. The points are made up. |
+| `health_check.red_flag_floor` | 80 | Minimum score when any red-flag symptom is reported | ASSUMPTION — unsourced |
+| `health_check.bands` | mild 0, moderate 25, significant 50, severe 75 | Score bands and the advice for each | ASSUMPTION — unsourced |
+| `health_check.conditions` | top 3; min match 0.15; +0.10 per risk factor; ×0.5 if duration doesn't fit | How possible conditions are ranked | ASSUMPTION — unsourced |
+| `conditions.yaml` symptoms and conditions | 47 symptoms (weights 1–10, 8 red flags); 24 conditions | Hand-written lookup table | ASSUMPTION — unsourced. Not validated. TODO: clinician review. |
+
 ## Synthetic population (used by the app pages and the simulation)
 
 | Setting | Value | What it means | Source |

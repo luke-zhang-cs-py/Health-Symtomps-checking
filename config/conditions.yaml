@@ -1,0 +1,227 @@
+# =============================================================================
+# Health check: symptom list and the possible-conditions table.
+#
+# Used by waitwatch/health_check.py. The scoring weights are in
+# config/settings.yaml under `health_check:`.
+#
+# ASSUMPTION — unsourced. This is a simple, hand-written lookup table so the
+# prototype can suggest "conditions to ask a clinician about". It is NOT a
+# validated triage tool and must not be presented as one. TODO: have a
+# clinician review every entry before the pitch.
+# =============================================================================
+
+# Each symptom has:
+#   label      shown to the person
+#   area       the group it is listed under
+#   weight     how much it adds to the "symptoms" part of the severity score
+#   red_flag   true = needs urgent care. Picking one shows an urgent warning
+#              and raises the score to at least health_check.red_flag_floor.
+#   keywords   words that count as this symptom if typed in the free-text
+#              boxes ("other symptoms" and "notes")
+symptoms:
+  fever:               {label: "Fever or chills", area: "Whole body", weight: 3, keywords: [fever, temperature, chills, shivering]}
+  fatigue:             {label: "Tiredness or low energy", area: "Whole body", weight: 2, keywords: [tired, fatigue, exhausted, no energy]}
+  weight_loss:         {label: "Weight loss without trying", area: "Whole body", weight: 4, keywords: [weight loss, losing weight]}
+  dizziness:           {label: "Dizziness or light-headedness", area: "Whole body", weight: 3, keywords: [dizzy, dizziness, light-headed, lightheaded, faint]}
+  night_sweats:        {label: "Night sweats", area: "Whole body", weight: 3, keywords: [night sweats, sweating at night]}
+
+  headache:            {label: "Headache", area: "Head", weight: 2, keywords: [headache, head ache, head hurts]}
+  sudden_severe_headache: {label: "Sudden, very severe headache (worst ever)", area: "Head", weight: 8, red_flag: true, keywords: [worst headache, thunderclap]}
+  vision_changes:      {label: "Blurred or changed vision", area: "Head", weight: 4, keywords: [blurred vision, blurry, vision]}
+  light_sensitivity:   {label: "Sensitivity to light or sound", area: "Head", weight: 2, keywords: [light sensitive, sensitive to light]}
+
+  sore_throat:         {label: "Sore throat", area: "Ear, nose and throat", weight: 2, keywords: [sore throat, throat hurts]}
+  runny_nose:          {label: "Runny or blocked nose", area: "Ear, nose and throat", weight: 1, keywords: [runny nose, blocked nose, stuffy, congested, congestion]}
+  sneezing:            {label: "Sneezing or itchy eyes", area: "Ear, nose and throat", weight: 1, keywords: [sneezing, sneeze, itchy eyes]}
+  facial_pressure:     {label: "Pain or pressure around the face or eyes", area: "Ear, nose and throat", weight: 2, keywords: [sinus, facial pain, face pressure]}
+  ear_pain:            {label: "Ear pain", area: "Ear, nose and throat", weight: 2, keywords: [ear pain, earache, ear ache]}
+
+  cough:               {label: "Cough", area: "Chest and breathing", weight: 2, keywords: [cough, coughing]}
+  shortness_of_breath: {label: "Short of breath", area: "Chest and breathing", weight: 5, keywords: [short of breath, breathless, shortness of breath, hard to breathe]}
+  severe_breathing:    {label: "Struggling to breathe or speak in full sentences", area: "Chest and breathing", weight: 10, red_flag: true, keywords: ["can't breathe", cannot breathe, struggling to breathe]}
+  wheezing:            {label: "Wheezing", area: "Chest and breathing", weight: 3, keywords: [wheeze, wheezing]}
+  chest_pain:          {label: "Chest pain or tightness", area: "Chest and breathing", weight: 8, red_flag: true, keywords: [chest pain, chest tightness, tight chest, pain in my chest]}
+  palpitations:        {label: "Racing or pounding heartbeat", area: "Chest and breathing", weight: 3, keywords: [palpitations, heart racing, pounding heart]}
+
+  nausea:              {label: "Feeling sick (nausea)", area: "Stomach and digestion", weight: 2, keywords: [nausea, nauseous, feel sick]}
+  vomiting:            {label: "Vomiting", area: "Stomach and digestion", weight: 3, keywords: [vomit, vomiting, throwing up, threw up]}
+  diarrhoea:           {label: "Diarrhoea", area: "Stomach and digestion", weight: 3, keywords: [diarrhoea, diarrhea, loose stool]}
+  constipation:        {label: "Constipation", area: "Stomach and digestion", weight: 1, keywords: [constipation, constipated]}
+  abdominal_pain:      {label: "Stomach or belly pain", area: "Stomach and digestion", weight: 3, keywords: [stomach pain, belly pain, abdominal pain, tummy pain, cramps]}
+  heartburn:           {label: "Heartburn or acid taste", area: "Stomach and digestion", weight: 2, keywords: [heartburn, reflux, acid]}
+  bloating:            {label: "Bloating", area: "Stomach and digestion", weight: 1, keywords: [bloating, bloated]}
+  blood_in_stool:      {label: "Blood in poo or black, tarry poo", area: "Stomach and digestion", weight: 8, red_flag: true, keywords: [blood in stool, blood in poo, black stool, bleeding from bottom]}
+
+  painful_urination:   {label: "Pain or burning when peeing", area: "Urinary", weight: 3, keywords: [burning when peeing, painful urination, burns when i pee, stinging]}
+  frequent_urination:  {label: "Peeing more often than usual", area: "Urinary", weight: 2, keywords: [peeing a lot, frequent urination, pee often]}
+  excessive_thirst:    {label: "Very thirsty all the time", area: "Urinary", weight: 3, keywords: [thirsty, thirst]}
+
+  joint_pain:          {label: "Joint pain", area: "Muscles and joints", weight: 3, keywords: [joint pain, knee pain, hip pain, joints hurt]}
+  joint_stiffness:     {label: "Stiff joints (worse in the morning or after rest)", area: "Muscles and joints", weight: 2, keywords: [stiff, stiffness]}
+  back_pain:           {label: "Back pain", area: "Muscles and joints", weight: 3, keywords: [back pain, backache, lower back]}
+  muscle_pain:         {label: "Muscle aches", area: "Muscles and joints", weight: 2, keywords: [muscle pain, aches, sore muscles]}
+  swelling:            {label: "Swelling", area: "Muscles and joints", weight: 3, keywords: [swelling, swollen]}
+  reduced_mobility:    {label: "Hard to walk or move around", area: "Muscles and joints", weight: 4, keywords: [can't walk, hard to walk, limping, limp]}
+
+  rash:                {label: "Rash", area: "Skin", weight: 2, keywords: [rash, spots, hives]}
+  itching:             {label: "Itchy skin", area: "Skin", weight: 1, keywords: [itchy, itching, itch]}
+
+  low_mood:            {label: "Low mood or loss of interest", area: "Mood and sleep", weight: 3, keywords: [depressed, low mood, sad, hopeless]}
+  anxiety:             {label: "Worry, nervousness or panic", area: "Mood and sleep", weight: 3, keywords: [anxious, anxiety, panic, worried, nervous]}
+  poor_sleep:          {label: "Trouble sleeping", area: "Mood and sleep", weight: 2, keywords: ["can't sleep", insomnia, trouble sleeping, poor sleep]}
+  poor_concentration:  {label: "Trouble concentrating", area: "Mood and sleep", weight: 2, keywords: [concentrate, brain fog, focus]}
+  self_harm_thoughts:  {label: "Thoughts of harming yourself", area: "Mood and sleep", weight: 10, red_flag: true, keywords: [suicidal, kill myself, end my life, self harm, self-harm]}
+
+  numbness:            {label: "Numbness or tingling", area: "Nerves", weight: 3, keywords: [numb, numbness, tingling, pins and needles]}
+  one_sided_weakness:  {label: "Sudden weakness on one side, face drooping or slurred speech", area: "Nerves", weight: 10, red_flag: true, keywords: [face drooping, slurred speech, one side weak, stroke]}
+  confusion:           {label: "New confusion", area: "Nerves", weight: 8, red_flag: true, keywords: [confused, confusion, disoriented]}
+
+# Each condition has:
+#   name         shown in the report
+#   about        one plain-English sentence
+#   see          who to talk to
+#   symptoms     symptom key -> how strongly it points to this condition (1–3)
+#   duration     "short" (days to a few weeks), "long" (months or more) or "any"
+#   risk         optional extra points: age_over, bmi_over, smoker, conditions (prior conditions)
+conditions:
+  - name: Common cold
+    about: A mild viral infection of the nose and throat that usually clears up on its own in 7–10 days.
+    see: Pharmacist
+    duration: short
+    symptoms: {runny_nose: 3, sneezing: 2, sore_throat: 2, cough: 1, headache: 1, fatigue: 1}
+  - name: Flu or COVID-19 (viral infection)
+    about: A viral infection that often comes on quickly with fever, aches and tiredness.
+    see: Pharmacist, or GP if you are high-risk or not improving
+    duration: short
+    symptoms: {fever: 3, muscle_pain: 2, fatigue: 2, cough: 2, headache: 1, sore_throat: 1, shortness_of_breath: 1}
+    risk: {age_over: 65}
+  - name: Strep throat or tonsillitis
+    about: An infection of the throat or tonsils that can cause a very sore throat and fever.
+    see: Pharmacist or GP
+    duration: short
+    symptoms: {sore_throat: 3, fever: 2, ear_pain: 1, headache: 1}
+  - name: Sinusitis
+    about: Swelling of the sinuses, often after a cold, causing face pain and a blocked nose.
+    see: Pharmacist
+    duration: any
+    symptoms: {facial_pressure: 3, runny_nose: 2, headache: 2, fever: 1}
+  - name: Hay fever (allergic rhinitis)
+    about: An allergy to pollen or dust causing sneezing, itchy eyes and a runny nose.
+    see: Pharmacist
+    duration: any
+    symptoms: {sneezing: 3, runny_nose: 3, itching: 1}
+  - name: Ear infection
+    about: An infection of the ear that can cause pain and sometimes fever.
+    see: Pharmacist or GP
+    duration: short
+    symptoms: {ear_pain: 3, fever: 1, dizziness: 1}
+  - name: Chest infection or bronchitis
+    about: An infection of the airways, often with a lasting cough and sometimes breathlessness.
+    see: GP
+    duration: short
+    symptoms: {cough: 3, shortness_of_breath: 2, fever: 2, wheezing: 1, fatigue: 1, chest_pain: 1}
+    risk: {smoker: true, age_over: 65}
+  - name: Asthma
+    about: A long-term condition where the airways narrow, causing wheeze, cough and breathlessness.
+    see: GP
+    duration: any
+    symptoms: {wheezing: 3, shortness_of_breath: 2, cough: 2, chest_pain: 1}
+    risk: {conditions: [asthma_copd]}
+  - name: Heart problem (e.g. angina)
+    about: Reduced blood flow to the heart can cause chest pain or tightness, especially when active. Needs urgent assessment.
+    see: Call 999 if chest pain is severe or lasts more than a few minutes
+    duration: any
+    symptoms: {chest_pain: 3, shortness_of_breath: 2, palpitations: 1, dizziness: 1, fatigue: 1}
+    risk: {age_over: 50, smoker: true, bmi_over: 30, conditions: [heart_disease, high_blood_pressure, diabetes]}
+  - name: Migraine
+    about: Repeated, often one-sided headaches that can come with nausea and sensitivity to light.
+    see: Pharmacist or GP
+    duration: any
+    symptoms: {headache: 3, light_sensitivity: 3, nausea: 2, vision_changes: 1, dizziness: 1}
+  - name: Tension headache
+    about: A common headache that feels like a tight band around the head, often linked to stress or posture.
+    see: Pharmacist
+    duration: any
+    symptoms: {headache: 3, poor_sleep: 1, anxiety: 1, muscle_pain: 1}
+  - name: Gastroenteritis (stomach bug)
+    about: A stomach and gut infection causing diarrhoea and vomiting that usually passes in a few days.
+    see: Pharmacist, or GP if it lasts more than a week
+    duration: short
+    symptoms: {diarrhoea: 3, vomiting: 3, nausea: 2, abdominal_pain: 2, fever: 1}
+  - name: Acid reflux (GORD)
+    about: Stomach acid coming back up into the food pipe, causing heartburn.
+    see: Pharmacist or GP
+    duration: any
+    symptoms: {heartburn: 3, nausea: 1, chest_pain: 1, bloating: 1, cough: 1}
+    risk: {bmi_over: 30, smoker: true}
+  - name: Irritable bowel syndrome (IBS)
+    about: A long-term gut condition causing cramps, bloating and changes in bowel habit.
+    see: GP
+    duration: long
+    symptoms: {abdominal_pain: 3, bloating: 3, diarrhoea: 2, constipation: 2, anxiety: 1}
+  - name: Urinary tract infection (UTI)
+    about: An infection of the bladder or urinary tract that causes pain or burning when peeing.
+    see: Pharmacist or GP
+    duration: short
+    symptoms: {painful_urination: 3, frequent_urination: 3, abdominal_pain: 1, fever: 1}
+  - name: Type 2 diabetes
+    about: A long-term condition where blood sugar is too high, often causing thirst, peeing more and tiredness.
+    see: GP (a simple blood test can check)
+    duration: long
+    symptoms: {excessive_thirst: 3, frequent_urination: 3, fatigue: 2, vision_changes: 1, weight_loss: 1, numbness: 1}
+    risk: {bmi_over: 30, age_over: 40}
+  - name: Osteoarthritis
+    about: Wear of the joints over time, causing pain and stiffness, most often in the knees, hips and hands.
+    see: GP or physiotherapist
+    duration: long
+    symptoms: {joint_pain: 3, joint_stiffness: 3, reduced_mobility: 2, swelling: 1}
+    risk: {age_over: 50, bmi_over: 30, conditions: [arthritis]}
+  - name: Lower back pain (muscle or ligament strain)
+    about: A very common back problem that usually improves within a few weeks with gentle activity.
+    see: Pharmacist, GP or physiotherapist
+    duration: any
+    symptoms: {back_pain: 3, muscle_pain: 2, reduced_mobility: 1, numbness: 1}
+  - name: Sprain or muscle strain
+    about: An injury to a muscle or ligament, often after a twist or overuse.
+    see: Pharmacist, or minor injuries unit if you cannot put weight on it
+    duration: short
+    symptoms: {swelling: 3, muscle_pain: 2, joint_pain: 2, reduced_mobility: 2}
+  - name: Eczema or dermatitis
+    about: Dry, itchy, inflamed skin that can flare up from time to time.
+    see: Pharmacist or GP
+    duration: any
+    symptoms: {rash: 3, itching: 3}
+  - name: Anxiety
+    about: Ongoing worry or panic that can also cause physical symptoms such as a racing heart and poor sleep.
+    see: GP or a talking-therapy service
+    duration: any
+    symptoms: {anxiety: 3, palpitations: 2, poor_sleep: 2, poor_concentration: 1, dizziness: 1, shortness_of_breath: 1}
+    risk: {conditions: [mental_health]}
+  - name: Depression
+    about: Low mood or loss of interest lasting more than two weeks, often with tiredness and poor sleep.
+    see: GP or a talking-therapy service
+    duration: long
+    symptoms: {low_mood: 3, fatigue: 2, poor_sleep: 2, poor_concentration: 2, weight_loss: 1}
+    risk: {conditions: [mental_health]}
+  - name: Anaemia (low iron)
+    about: Not enough healthy red blood cells, which can cause tiredness, breathlessness and dizziness.
+    see: GP (a blood test can check)
+    duration: long
+    symptoms: {fatigue: 3, dizziness: 2, shortness_of_breath: 2, palpitations: 1}
+  - name: Stroke or mini-stroke (TIA)
+    about: Sudden weakness, face drooping or slurred speech are signs of a stroke. This is an emergency.
+    see: Call 999 now
+    duration: any
+    symptoms: {one_sided_weakness: 3, confusion: 2, vision_changes: 2, sudden_severe_headache: 1, numbness: 1}
+    risk: {age_over: 60, smoker: true, conditions: [high_blood_pressure, heart_disease, diabetes]}
+
+# Prior health conditions the person can tick. Keys are used by `risk.conditions` above.
+prior_conditions:
+  diabetes: Diabetes
+  high_blood_pressure: High blood pressure
+  heart_disease: Heart disease
+  asthma_copd: Asthma or COPD
+  arthritis: Arthritis
+  mental_health: Depression or anxiety
+  kidney_disease: Kidney disease
+  cancer: Cancer (now or in the past)
