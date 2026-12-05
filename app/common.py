@@ -89,13 +89,20 @@ def label_chart(fig: go.Figure, title: str | None = None) -> go.Figure:
         yshift=28,
         xanchor="right",
         showarrow=False,
-        font=dict(size=11, color="#64748b"),
+        font=dict(size=14, color="#505a5f"),
     )
     fig.update_layout(
-        title=dict(text=title, x=0, font=dict(size=15)) if title else None,
-        margin=dict(t=70, l=10, r=10, b=10),
-        legend=dict(orientation="h", yanchor="bottom", y=-0.3, x=0),
+        title=dict(text=title, x=0, font=dict(size=20, color="#0b0c0c")) if title else None,
+        font=dict(family="Arial, Helvetica, sans-serif", size=16, color="#0b0c0c"),  # large, clear chart text
+        hoverlabel=dict(font_size=16),
+        margin=dict(t=80, l=10, r=10, b=10),
+        legend=dict(orientation="h", yanchor="bottom", y=-0.3, x=0, font=dict(size=16)),
     )
+    axis_text = dict(tickfont=dict(size=15, color="#0b0c0c"), title_font=dict(size=16, color="#0b0c0c"))
+    fig.update_xaxes(**axis_text)
+    fig.update_yaxes(**axis_text)
+    fig.update_annotations(font_size=15)
+    fig.layout.annotations[-1].font.update(size=14, color="#505a5f")  # keep the synthetic label a little smaller
     return fig
 
 
