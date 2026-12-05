@@ -2,7 +2,7 @@
 
 **A dashboard for Northern Ireland GP practices. It triages patients' health checks by severity, flags patients on hospital waiting lists who are getting worse, and checks that nobody is quietly left out. Every rule is simple and published.**
 
-**▶ Live demo: [luke-zhang-cs-py.github.io/Health-Symtomps-checking/](https://luke-zhang-cs-py.github.io/Health-Symtomps-checking/)**. It runs in your browser with nothing to install. The first load takes 20–60 seconds.
+**▶ Live demo: [luke-zhang-cs-py.github.io/WaitWatch-NI/](https://luke-zhang-cs-py.github.io/WaitWatch-NI/)**. It runs in your browser with nothing to install. The first load takes 20–60 seconds.
 
 > ⚠️ **Hackathon prototype. ALL DATA IS SYNTHETIC.** No real patient data is used, stored or requested, and please don't add any. Every threshold and population figure is a placeholder (see [`docs/assumptions.md`](docs/assumptions.md)).
 
@@ -26,7 +26,7 @@ There is no patient-facing page on the site. The health checks and waiting-list 
 
 ## Run it
 
-**No setup:** open the [live demo](https://luke-zhang-cs-py.github.io/Health-Symtomps-checking/). It's the same app running entirely in your browser via [stlite](https://github.com/whitphx/stlite) (Streamlit on Pyodide), so nothing you enter leaves your machine. Every merge to `main` redeploys it.
+**No setup:** open the [live demo](https://luke-zhang-cs-py.github.io/WaitWatch-NI/). It's the same app running entirely in your browser via [stlite](https://github.com/whitphx/stlite) (Streamlit on Pyodide), so nothing you enter leaves your machine. Every merge to `main` redeploys it.
 
 **Locally:** you need Python 3.11 or newer.
 
@@ -108,7 +108,7 @@ data/                        generated files (gitignored except data/sample/)
 
 | Area | State |
 |---|---|
-| [Live demo on GitHub Pages](https://luke-zhang-cs-py.github.io/Health-Symtomps-checking/) | ✅ deploys on every merge to `main` |
+| [Live demo on GitHub Pages](https://luke-zhang-cs-py.github.io/WaitWatch-NI/) | ✅ deploys on every merge to `main` |
 | Health check inbox, reports and decisions + tests | ✅ working prototype |
 | Clinician review of the health-check conditions table | ❌ TODO, see `docs/health_check.md` |
 | Flagging rules + tests | ✅ done |

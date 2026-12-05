@@ -15,7 +15,7 @@ import streamlit as st
 
 SERVICE_NAME = "WaitWatch NI"
 SERVICE_TAGLINE = "For GP practices · Northern Ireland"
-SOURCE_URL = "https://github.com/luke-zhang-cs-py/Health-Symtomps-checking"
+SOURCE_URL = "https://github.com/luke-zhang-cs-py/WaitWatch-NI"
 
 # Colours (kept in one place so charts and CSS agree)
 BLUE_DARK = "#0b2a4a"  # header
