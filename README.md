@@ -12,11 +12,10 @@
 
 **What we built.** A website for **GP practice staff only**. Its pages are:
 
-1. **Practice dashboard**: what is waiting today. It shows health checks to review, unreviewed red flags (named at the top) and waiting-list flags pending review.
-2. **Health check reports**: the inbox of patients' health checks. Each one covers pain (0–10), age/gender/weight/height, prior conditions, activity/smoking/alcohol, symptoms and their effect on work and life, how long, and notes. Each report gets a **severity score out of 100**, a suggested action and the **top 3 possible conditions** to consider. Red flags come first, and staff record a decision for each report. All rule-based; see [`docs/health_check.md`](docs/health_check.md).
-3. **Waiting-list flags**: one page per patient on a hospital waiting list whose 12-question check-ins suggest decline. It shows the trend, change from baseline and weeks waited, with confirm / not confirm buttons. A flag fires on a big enough fall from the patient's own baseline, or a very low score. Unreliable-looking answers go to a person first. No AI.
-4. **Equity dashboard**: check-ins, flag rate and GP confirmation rate by deprivation quintile.
-5. **Simulation**: 20,000 synthetic patients over two years, comparing check-ins ON and OFF, with sliders and a sensitivity grid.
+1. **Health check reports** (the start page): the inbox of patients' health checks. Each one covers pain (0–10), age/gender/weight/height, prior conditions, activity/smoking/alcohol, symptoms and their effect on work and life, how long, and notes. Each report gets a **severity score out of 100**, a suggested action and the **top 3 possible conditions** to consider. Red flags come first, and staff record a decision for each report. All rule-based; see [`docs/health_check.md`](docs/health_check.md).
+2. **Waiting-list flags**: one page per patient on a hospital waiting list whose 12-question check-ins suggest decline. It shows the trend, change from baseline and weeks waited, with confirm / not confirm buttons. A flag fires on a big enough fall from the patient's own baseline, or a very low score. Unreliable-looking answers go to a person first. No AI.
+3. **Equity dashboard**: check-ins, flag rate and GP confirmation rate by deprivation quintile.
+4. **Simulation**: 20,000 synthetic patients over two years, comparing check-ins ON and OFF, with sliders and a sensitivity grid.
 
 There is no patient-facing page on the site. The health checks and waiting-list check-ins the GP pages show are all synthetic.
 
@@ -52,11 +51,10 @@ python -m http.server -d _site 8000     # ...and preview it at http://localhost:
 
 ### A 2-minute demo
 
-1. **Practice dashboard**: the counts at the top, and the red banner naming the unreviewed red-flag health checks.
-2. **Health check reports**: the chest-tightness case (HC-0003) is near the top. Open it to see the score, the urgent action and the top 3 possible conditions. Pick **Same-day appointment** and watch "To review" drop. Try **Red flags only** and **Hide reviewed**.
-3. **Waiting-list flags**: pick a flagged patient. Look at the trend and the item changes, then click **Confirm deterioration**.
-4. **Equity dashboard**: flag rate against confirmation rate by quintile, and what each pattern might mean.
-5. **Simulation**: move the sliders (try halving the response rate) and look at the sensitivity grid.
+1. **Health check reports** (the start page): the chest-tightness case (HC-0003) is near the top. Open it to see the score, the urgent action and the top 3 possible conditions. Pick **Same-day appointment** and watch "To review" drop. Try **Red flags only** and **Hide reviewed**.
+2. **Waiting-list flags**: pick a flagged patient. Look at the trend and the item changes, then click **Confirm deterioration**.
+3. **Equity dashboard**: flag rate against confirmation rate by quintile, and what each pattern might mean.
+4. **Simulation**: move the sliders (try halving the response rate) and look at the sensitivity grid.
 
 Decisions you record live only in your browser session.
 
@@ -65,7 +63,6 @@ Decisions you record live only in your browser session.
 ```
 app/
   Home.py                    entry point: the top navigation (every page is for GP practices)
-  overview.py                practice dashboard: what's waiting, links to each tool
   common.py                  shared page helpers (data, chart labels, health-check report)
   govstyle.py                GOV.UK Design System look: header, navigation, phase banner, footer, CSS
   pages/5_Health_Check_Reports.py  health-check inbox, red flags first, with decisions

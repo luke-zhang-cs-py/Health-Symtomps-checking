@@ -8,8 +8,7 @@ and their order.
 import streamlit as st
 
 pages = [
-    st.Page("overview.py", title="Practice dashboard", icon="🏠", default=True),
-    st.Page("pages/5_Health_Check_Reports.py", title="Health check reports", icon="📋"),
+    st.Page("pages/5_Health_Check_Reports.py", title="Health check reports", icon="📋", default=True),
     st.Page("pages/2_GP_Summary.py", title="Waiting-list flags", icon="🩺"),
     st.Page("pages/3_Equity_Dashboard.py", title="Equity dashboard", icon="📊"),
     st.Page("pages/4_Simulation.py", title="Simulation", icon="🔁"),

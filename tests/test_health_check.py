@@ -166,9 +166,3 @@ def test_reports_page_lists_red_flags_first_and_records_decisions():
     assert not at.exception, [e.value for e in at.exception]
     assert int(at.metric[0].value) == to_review - 1
     assert at.dataframe[0].value["Decision"].iloc[0] == "Same-day appointment"
-
-
-def test_dashboard_shows_unreviewed_red_flags():
-    at = AppTest.from_file(str(APP / "Home.py"), default_timeout=60).run()
-    assert not at.exception, [e.value for e in at.exception]
-    assert any("red-flag" in e.value for e in at.error)

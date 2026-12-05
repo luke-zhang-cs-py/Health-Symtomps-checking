@@ -6,7 +6,7 @@ The **Health check reports** page is the GP practice's inbox of patients' health
 - the **essential information** (pain, how long, effect on daily life, age, BMI, prior conditions, lifestyle, symptoms, notes)
 - the **top 3 possible conditions** to consider, each with the reasons it was suggested
 
-The inbox lists red flags first, then by score. Staff record a decision for each report (pharmacy advice, routine appointment, same-day appointment, advised to call 999). The practice dashboard counts what is still unreviewed.
+The inbox lists red flags first, then by score. Staff record a decision for each report (pharmacy advice, routine appointment, same-day appointment, advised to call 999).
 
 **The site is GP-only.** There is no patient-facing form. In this prototype the inbox holds 30 synthetic health checks: three hand-written examples, plus 27 generated from a fixed seed by `synthetic_submissions()` in `waitwatch/health_check.py`. Each generated patient is built around one condition in the table. Settings are under `health_check.synthetic` in `config/settings.yaml`.
 

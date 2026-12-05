@@ -298,13 +298,6 @@ footer:not(.gov-footer), [data-testid="stStatusWidget"] {
 }
 .st-key-start [data-testid="stPageLink"] a:hover { background: #0c6242 !important; }
 
-/* Link lists on the overview: page links inside st.container(key="card_..."), like a GOV.UK topic list */
-[class*="st-key-card"] { border-top: 1px solid #cecece; padding: 15px 0 5px; }
-[class*="st-key-card"] [data-testid="stPageLink"] a { padding: 0 !important; background: transparent !important; }
-[class*="st-key-card"] [data-testid="stPageLink"] p, [class*="st-key-card"] [data-testid="stPageLink"] span {
-  color: #1a65a6 !important; font-size: 19px !important; line-height: 25px !important; font-weight: 700 !important; text-decoration: underline;
-}
-[class*="st-key-card"] [data-testid="stPageLink"] a:hover p { color: #0f385c !important; text-decoration-thickness: 3px; }
 [data-testid="stPageLink"] [data-testid="stIconEmoji"] { display: none !important; }
 
 /* =====================================================================
