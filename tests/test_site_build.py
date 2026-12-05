@@ -22,6 +22,7 @@ def test_build_writes_every_file_the_app_needs(tmp_path):
 
     manifest = json.loads((out / "files.json").read_text(encoding="utf-8"))
     assert manifest["entrypoint"] in manifest["files"]
+    assert len(manifest["version"]) == 12
     assert "config/settings.yaml" in manifest["files"]
     for rel in manifest["files"]:
         assert (out / rel).is_file(), rel
@@ -30,3 +31,25 @@ def test_build_writes_every_file_the_app_needs(tmp_path):
         html = (out / page).read_text(encoding="utf-8")
         assert 'const BASE = "/WaitWatch-NI/"' in html
         assert "__BASE_PATH__" not in html
+
+
+def test_version_changes_when_a_source_file_changes(tmp_path, monkeypatch):
+    """Each deploy gets a new version, so browsers can't reuse stale cached files."""
+    repo = tmp_path / "repo"
+    (repo / "app").mkdir(parents=True)
+    (repo / "requirements.txt").write_text("pandas\n", encoding="utf-8")
+    (repo / "site").mkdir()
+    (repo / "site" / "index.html").write_text("__BASE_PATH__", encoding="utf-8")
+    home = repo / "app" / "Home.py"
+    monkeypatch.setattr(build_site, "REPO_ROOT", repo)
+
+    def version():
+        out = tmp_path / "out"
+        build_site.main(["--out", str(out)])
+        return json.loads((out / "files.json").read_text(encoding="utf-8"))["version"]
+
+    home.write_text("print('old')\n", encoding="utf-8")
+    first = version()
+    assert version() == first
+    home.write_text("print('new')\n", encoding="utf-8")
+    assert version() != first

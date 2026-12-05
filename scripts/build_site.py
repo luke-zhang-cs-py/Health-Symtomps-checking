@@ -17,6 +17,7 @@ The Pages workflow (.github/workflows/pages.yml) runs this on every push to main
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 import shutil
@@ -76,7 +77,14 @@ def main(argv: list[str] | None = None) -> None:
     # serves 404.html for those, so a reload or shared link still opens the app.
     (out / "404.html").write_text(page, encoding="utf-8")
     (out / ".nojekyll").touch()  # serve files as-is
-    manifest = {"entrypoint": ENTRYPOINT, "requirements": runtime_requirements(), "files": files}
+    # A fingerprint of every source file. index.html appends it to each file's URL,
+    # so after a deploy the browser can't mix cached old files with new ones
+    # (GitHub Pages lets browsers cache files for 10 minutes).
+    digest = hashlib.sha256()
+    for rel in files:
+        digest.update(rel.encode("utf-8") + b"\0" + (REPO_ROOT / rel).read_bytes())
+    version = digest.hexdigest()[:12]
+    manifest = {"entrypoint": ENTRYPOINT, "version": version, "requirements": runtime_requirements(), "files": files}
     (out / "files.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
     print(f"Wrote {out} for {base} ({len(files)} source files, requirements: {', '.join(manifest['requirements'])})")
 
