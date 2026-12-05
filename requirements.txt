@@ -1,0 +1,9 @@
+# Runtime
+streamlit>=1.50,<2
+pandas>=2.2
+numpy>=1.26
+plotly>=5.20
+pyyaml>=6.0
+
+# Tests
+pytest>=8.0

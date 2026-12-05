@@ -1,0 +1,104 @@
+# WaitWatch NI
+
+**Patients on Northern Ireland hospital waiting lists report how they're doing while they wait. Simple rules flag meaningful decline for GP review, and an equity dashboard checks that nobody is quietly left out.**
+
+> ⚠️ **Hackathon prototype. ALL DATA IS SYNTHETIC.** No real patient data is used, stored or requested, and please don't add any. Every threshold and population figure is a placeholder (see [`docs/assumptions.md`](docs/assumptions.md)).
+
+## Pitch summary
+
+**Problem.** People can wait a long time for planned treatment such as a hip or knee replacement, and some get much worse while they wait. Nobody routinely asks how they are, so decline is noticed late or not at all.
+
+**What we built.**
+
+1. **Patient check-in**: a 12-question function questionnaire by web or SMS (with phone and pharmacy as other channels), in English or Polish, every 12 weeks. Patients can also send one extra *"I'm getting worse"* report a month.
+2. **Transparent, rule-based flagging**: a flag fires on a big enough fall from the patient's own baseline, or a very low score. Unreliable-looking answers go to a person first. No AI.
+3. **GP summary**: one page per flagged patient showing trend, change from baseline and weeks waited, with confirm / not confirm buttons.
+4. **Equity dashboard**: check-ins, flag rate and GP confirmation rate by deprivation quintile.
+5. **Simulation**: 20,000 synthetic patients over two years, comparing check-ins ON and OFF, with sliders and a sensitivity grid.
+
+**The guardrail that matters:** *a flag never changes anyone's place in the queue.* It only creates a GP review item marked pending, confirmed or not confirmed.
+
+**Illustrative result (synthetic data, placeholder assumptions):** with check-ins ON, about 84% of synthetic patients who truly deteriorate are flagged. The median time until someone notices drops from about 10 weeks to about 4. The cost is extra GP reviews for patients who weren't really deteriorating, which the simulation counts. These numbers come from made-up inputs and show the *mechanism*, not a real-world effect.
+
+## Run it
+
+You need Python 3.11 or newer.
+
+```bash
+git clone <your-repo-url> waitwatch-ni
+cd waitwatch-ni
+python -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+streamlit run app/Home.py
+```
+
+The app opens at http://localhost:8501. Synthetic data is generated in memory from the seed in `config/settings.yaml`, so there's nothing to download or set up.
+
+Other commands:
+
+```bash
+pytest                                  # run all tests (about 5 seconds)
+python -m waitwatch.synthetic           # write the synthetic sample to data/*.csv (optional)
+```
+
+### A 2-minute demo
+
+1. **Patient check-in**: pick a demo patient, answer mostly "A lot" and send. A big sudden fall goes to *human review* first (implausible jump). Send the same answers again and the patient is **flagged**. Try **Polski** and the **SMS** tab.
+2. **GP summary**: the patient you just flagged is at the top, marked *NEW this session*. Look at the trend and the item changes, then click **Confirm deterioration**.
+3. **Equity dashboard**: flag rate against confirmation rate by quintile, and what each pattern might mean.
+4. **Simulation**: move the sliders (try halving the response rate) and look at the sensitivity grid.
+
+Anything you submit lives only in your browser session. Use "Reset demo" on the Patient page to start again.
+
+## What's where
+
+```
+app/
+  Home.py                    landing page + pitch story
+  common.py                  shared page helpers (data, chart labels, EN/PL text)
+  pages/1_Patient_Checkin.py web form + simulated SMS, EN/PL
+  pages/2_GP_Summary.py      one page per flagged patient
+  pages/3_Equity_Dashboard.py
+  pages/4_Simulation.py
+waitwatch/                   all logic lives here (no Streamlit), so it can be tested
+  questionnaire.py           placeholder 12-item questionnaire, scored 0–48 (higher = better)
+  flagging.py                deterministic rules: no ML, no LLM
+  synthetic.py               seeded synthetic patient generator
+  simulation.py              two-year forward simulation, check-ins ON vs OFF
+  config.py                  loads config/settings.yaml
+config/settings.yaml         EVERY tunable number
+docs/
+  overview.md                project overview
+  flagging_logic.md          every rule in plain English (for the pitch Q&A)
+  assumptions.md             every assumption, its value and its source
+tests/                       pytest: flagging rules, synthetic data, simulation, page smoke tests
+data/                        generated files (gitignored except data/sample/)
+```
+
+## Key design decisions
+
+- **Rule-based flagging only.** See [`docs/flagging_logic.md`](docs/flagging_logic.md). The thresholds are in `config/settings.yaml`.
+- **Placeholder questionnaire.** It is *not* the Oxford Hip/Knee Score (licensed). To swap it, follow the steps at the top of `waitwatch/questionnaire.py`.
+- **No LLM.** If one is ever added, it may only rewrite or translate the GP summary, behind a toggle, labelled "AI-generated — check before use".
+- **Every chart is labelled** "Synthetic data — illustrative only".
+
+## Team workflow
+
+`main` is protected and always demo-ready. Work on `feature/<page-or-module>` branches, keep PRs small, get one review, and make sure tests pass. Full details and suggested ownership are in [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Status
+
+| Area | State |
+|---|---|
+| Flagging rules + tests | ✅ done |
+| Synthetic generator + tests | ✅ done |
+| Patient / GP / Equity / Simulation pages | ✅ working prototype |
+| Docs: flagging logic, assumptions | ✅ first draft |
+| Sourced figures for placeholders | ❌ TODO, see `docs/assumptions.md` |
+| Polish translation checked by a native speaker | ❌ TODO |
+| `docs/overview.md` | ❌ TODO (paste in) |
+
+## License
+
+MIT. See [LICENSE](LICENSE).

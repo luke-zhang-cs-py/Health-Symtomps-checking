@@ -1,0 +1,4 @@
+# Only tool configuration lives here. Dependencies are in requirements.txt.
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

@@ -1,0 +1,139 @@
+# =============================================================================
+# WaitWatch NI settings. EVERY tunable number in the project lives here.
+#
+# ALL DATA IN THIS PROJECT IS SYNTHETIC.
+#
+# Labels used below:
+#   PLACEHOLDER   a made-up value so the prototype runs. It is NOT a real
+#                 statistic and must not be presented as one.
+#                 TODO: replace with sourced figure.
+#   ASSUMPTION    a design choice the team made, unsourced. Listed in
+#                 docs/assumptions.md and docs/flagging_logic.md.
+#
+# If you change a value, update docs/assumptions.md in the same PR.
+# =============================================================================
+
+questionnaire:
+  # Placeholder 12-item function questionnaire (see waitwatch/questionnaire.py).
+  # It is NOT the Oxford Hip/Knee Score, which is licensed.
+  version: placeholder-v1
+  item_min: 0          # worst
+  item_max: 4          # best (12 items x 4 = 48, higher = better)
+  # Pairs of items that ask about closely related activities. A patient
+  # answering honestly should score them similarly. Used by the
+  # consistency check in waitwatch/flagging.py. Keys must exist in
+  # questionnaire.ITEMS.
+  related_pairs:
+    - [rest, sleep]
+    - [walk_home, walk_outside]
+    - [stairs, chair]
+    - [washing, socks]
+    - [household, shopping]
+
+flagging:
+  # ASSUMPTION — unsourced. Points on the 0–48 placeholder scale.
+  drop_threshold: 8          # flag if score falls this many points (or more) below baseline
+  absolute_threshold: 12     # flag if score is BELOW this (12 = "a lot" of difficulty on every item)
+  implausible_jump: 16       # human review if score changes by this much (or more) between consecutive check-ins
+  consistency:
+    pair_gap: 3              # a related pair is inconsistent if its two answers differ by 3+ points
+    min_inconsistent_pairs: 2  # 2+ inconsistent pairs = low consistency -> human review
+  extra_reports:
+    # Unscheduled ("I'm getting worse") reports a patient can send between
+    # scheduled check-ins. Prevents one person flooding the review queue.
+    max_per_window: 1
+    window_days: 30
+
+checkins:
+  interval_weeks: 12         # ASSUMPTION — unsourced. Scheduled check-in every 12 weeks.
+
+synthetic:
+  # Synthetic sample used by the Streamlit pages (Patient, GP, Equity).
+  seed: 2026
+  n_patients: 600
+  as_of_date: "2026-11-30"   # "today" in the synthetic world
+  max_weeks_waiting: 156     # PLACEHOLDER. TODO: replace with sourced figure.
+  specialty: orthopaedics
+
+  age:                       # PLACEHOLDER. TODO: replace with sourced figure.
+    mean: 66
+    sd: 11
+    min: 18
+    max: 95
+
+  baseline_score:            # PLACEHOLDER on the placeholder scale.
+    mean: 22
+    sd: 7
+
+  # Deprivation quintile: 1 = most deprived, 5 = least deprived
+  # (NIMDM convention — confirm before the pitch).
+  quintile_distribution:     # PLACEHOLDER (equal split). TODO: replace with sourced figure.
+    1: 0.20
+    2: 0.20
+    3: 0.20
+    4: 0.20
+    5: 0.20
+
+  trust_distribution:        # PLACEHOLDER (equal split). TODO: replace with sourced figure.
+    Belfast: 0.20
+    Northern: 0.20
+    South Eastern: 0.20
+    Southern: 0.20
+    Western: 0.20
+
+  # Which channel a patient uses to check in, by quintile.
+  # PLACEHOLDER. The gradient (less web use in more deprived quintiles) is
+  # invented to exercise the equity dashboard. It is not a real figure.
+  # TODO: replace with sourced figure.
+  channel_mix_by_quintile:
+    1: {web: 0.30, sms: 0.35, phone: 0.20, pharmacy: 0.15}
+    2: {web: 0.38, sms: 0.33, phone: 0.17, pharmacy: 0.12}
+    3: {web: 0.46, sms: 0.30, phone: 0.14, pharmacy: 0.10}
+    4: {web: 0.54, sms: 0.27, phone: 0.11, pharmacy: 0.08}
+    5: {web: 0.62, sms: 0.24, phone: 0.08, pharmacy: 0.06}
+
+  # Chance a patient answers a scheduled check-in, by channel.
+  # PLACEHOLDER. TODO: replace with sourced figure.
+  response_rate_by_channel:
+    web: 0.70
+    sms: 0.75
+    phone: 0.85
+    pharmacy: 0.60
+
+  # Weekly chance that a patient who is not yet deteriorating starts to.
+  # PLACEHOLDER (equal across quintiles on purpose, so any gap the
+  # dashboard shows comes from the channel/response placeholders, not
+  # from an invented health gradient). TODO: replace with sourced figure.
+  weekly_deterioration_hazard_by_quintile:
+    1: 0.005
+    2: 0.005
+    3: 0.005
+    4: 0.005
+    5: 0.005
+
+  decline_points_per_week:   # PLACEHOLDER. How fast a deteriorating patient's true score falls.
+    mean: 0.40
+    sd: 0.15
+  background_drift_sd: 0.15  # PLACEHOLDER. Week-to-week wobble for patients who are not deteriorating.
+  measurement_noise_sd: 1.5  # PLACEHOLDER. Difference between true and reported score.
+  careless_response_prob: 0.03                 # PLACEHOLDER. Chance a response is random clicking.
+  extra_report_weekly_prob_if_deteriorating: 0.05  # PLACEHOLDER.
+
+  gp_review:                 # PLACEHOLDER. Synthetic GP decisions on flags.
+    completed_prob: 0.70     # share of flags the GP has already reviewed
+    confirm_prob_if_truly_deteriorating: 0.80
+    confirm_prob_if_not: 0.25
+
+simulation:
+  # Two-year forward simulation (waitwatch/simulation.py, page 4).
+  # Uses the population parameters in `synthetic:` above.
+  seed: 7
+  n_patients: 20000
+  weeks: 104
+  weekly_treatment_prob: 0.01             # PLACEHOLDER. Chance per week a patient is treated and leaves the list.
+  usual_care_weekly_detection_prob: 0.04  # PLACEHOLDER. Chance per week that a deteriorated patient is
+                                          # picked up WITHOUT check-ins (e.g. they visit their GP).
+  sensitivity:
+    n_patients: 5000                      # smaller, so the grid runs in a few seconds
+    deterioration_multipliers: [0.5, 0.75, 1.0, 1.5, 2.0]
+    response_multipliers: [0.5, 0.75, 1.0, 1.25]

@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+env/
+.mypy_cache/
+.ruff_cache/
+
+# Secrets
+.env
+.env.*
+.streamlit/secrets.toml
+
+# Generated data (a small sample in data/sample/ is committed)
+data/*
+!data/README.md
+!data/sample/
+!data/sample/**
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/
+
+# Personal Claude Code launch config (absolute paths)
+.claude/launch.json
