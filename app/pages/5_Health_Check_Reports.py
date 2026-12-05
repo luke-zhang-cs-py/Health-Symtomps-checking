@@ -17,8 +17,9 @@ common.page_header(
     "Health check reports",
     "Health checks sent in by patients, red flags first, then most severe. Open one to see the full report and "
     "record what the practice will do.",
-    notice="**Synthetic data.** Every report here is made up and describes no real person. Decisions you record "
-    "are kept only in this browser tab.",
+    notice="**Synthetic data.** Every report here is made up and describes no real person, apart from any you send "
+    "from the patient health check in this browser tab (refs starting HC-S). Decisions you record are kept only in "
+    "this browser tab.",
 )
 
 DECISIONS = ["Not reviewed", "Pharmacy advice is enough", "Routine appointment", "Same-day appointment",
@@ -87,7 +88,8 @@ r = chosen["report"]
 
 st.divider()
 st.subheader(f"{ref} · received {chosen['received']:%d %b %Y}")
-st.caption(f"Synthetic patient · {r.answers.age}, {r.answers.gender.lower()}")
+who = "Sent from the patient health check in this browser session" if chosen.get("live") else "Synthetic patient"
+st.caption(f"{who} · {r.answers.age}, {r.answers.gender.lower()}")
 
 
 def _save_decision(ref: str) -> None:

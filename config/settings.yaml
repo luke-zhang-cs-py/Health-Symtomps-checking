@@ -139,7 +139,7 @@ simulation:
     response_multipliers: [0.5, 0.75, 1.0, 1.25]
 
 health_check:
-  # Health-check reports on the GP site (waitwatch/health_check.py).
+  # Patient health check and the GP inbox of reports (waitwatch/health_check.py).
   # Symptoms and the possible-conditions table are in config/conditions.yaml.
   # ASSUMPTION — unsourced. Every weight below is a design choice so the
   # prototype can show a 0–100 severity score. Not a validated triage score.

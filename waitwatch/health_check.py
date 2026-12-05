@@ -1,6 +1,7 @@
 """Health check: score a patient's health-check answers and suggest possible conditions.
 
-This backs the "Health check reports" page on the GP site. Each report is a
+This backs the patient "Health check" survey and the GP "Health check reports"
+inbox. Patients see the report through for_patient(). Each report is a
 patient's answers to a seven-part health check (pain, about them, prior
 conditions, lifestyle, symptoms and impact, duration, notes). In this
 prototype the submissions are synthetic (see synthetic_submissions()).
@@ -24,7 +25,7 @@ from __future__ import annotations
 
 import random
 import re
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from datetime import date, timedelta
 from functools import lru_cache
 from typing import Any
@@ -89,6 +90,51 @@ DISCLAIMER = (
     "Decision-support prototype. The score and the possible conditions come from simple, unvalidated rules "
     "(docs/health_check.md). They are not a clinical assessment and not a diagnosis. Use clinical judgement."
 )
+
+# The same report, worded for the patient who filled in the health check (the "For patients" survey page).
+# score() always returns the practice wording above; for_patient() swaps in these.
+PATIENT_BAND_ADVICE = {
+    "mild": "Self-care is likely to help. A pharmacist can advise you. Contact your GP practice if it gets worse "
+    "or doesn't improve.",
+    "moderate": "Talk to a pharmacist, or book a routine GP appointment if it isn't getting better.",
+    "significant": "Book an appointment with your GP practice in the next few days.",
+    "severe": "Contact your GP practice today, or GP out-of-hours if it's closed. In an emergency, call 999.",
+}
+PATIENT_RED_FLAG_ADVICE = "One or more of your symptoms can be a sign of something serious. Call 999 or go to A&E now."
+PATIENT_SELF_HARM_ADVICE = (
+    "If you are thinking about harming yourself, you don't have to cope alone. Call 999 if you are in danger now, "
+    "or talk to someone at Lifeline on 0808 808 8000 or Samaritans on 116 123 (both free, day or night)."
+)
+PATIENT_DISCLAIMER = (
+    "This is a prototype, not medical advice and not a diagnosis. The score and the possible conditions come from "
+    "simple rules, not from a clinician. If you are worried, contact your GP practice. In an emergency, call 999."
+)
+
+# Headings and labels for each reader of a report. Used by report_text() and the Streamlit pages.
+WORDING = {
+    "gp": {
+        "action": "Suggested action",
+        "about": "Patient",
+        "problem": "Presenting problem",
+        "from_text": "Picked up from the patient's free text",
+        "own_words": "In the patient's words",
+        "conditions": "Top 3 possible conditions to consider",
+        "route": "Usual route",
+        "no_match": "No condition in the table matched well enough. Assess clinically.",
+        "disclaimer": DISCLAIMER,
+    },
+    "patient": {
+        "action": "What to do next",
+        "about": "About you",
+        "problem": "Your condition",
+        "from_text": "Picked up from what you wrote",
+        "own_words": "In your words",
+        "conditions": "Top 3 possible conditions to ask about",
+        "route": "Who to see",
+        "no_match": "Not enough information to suggest any. Please speak to a pharmacist or your GP practice.",
+        "disclaimer": PATIENT_DISCLAIMER,
+    },
+}
 
 
 @dataclass
@@ -345,8 +391,34 @@ def score(a: HealthCheckAnswers, settings: dict | None = None) -> Report:
     )
 
 
-def report_text(r: Report) -> str:
-    """The report as plain text (Markdown), for downloading or showing to a GP."""
+_PATIENT_URGENT = {RED_FLAG_ADVICE: PATIENT_RED_FLAG_ADVICE, SELF_HARM_ADVICE: PATIENT_SELF_HARM_ADVICE}
+_PATIENT_REASONS = [
+    ("Patient reported: ", "You reported: "),
+    ("Less likely given the duration (", "Less likely for how long you've had it ("),
+]
+
+
+def for_patient(r: Report) -> Report:
+    """The same report (same score, band and conditions) with advice and reasons worded for the patient."""
+
+    def reword(text: str) -> str:
+        for gp, patient in _PATIENT_REASONS:
+            text = text.replace(gp, patient)
+        return text
+
+    return replace(
+        r,
+        advice=PATIENT_BAND_ADVICE[r.band],
+        urgent=[_PATIENT_URGENT.get(u, u) for u in r.urgent],
+        conditions=[replace(c, reasons=[reword(x) for x in c.reasons]) for c in r.conditions],
+    )
+
+
+def report_text(r: Report, reader: str = "gp") -> str:
+    """The report as plain text (Markdown), for downloading. `reader` is "gp" (the practice) or "patient"."""
+    w = WORDING[reader]
+    if reader == "patient":
+        r = for_patient(r)
     a = r.answers
     prior = [catalog()["prior_conditions"][k] for k in a.prior_conditions]
     if a.other_conditions.strip():
@@ -358,9 +430,9 @@ def report_text(r: Report) -> str:
         "",
         *[f"> **Urgent:** {u}" for u in r.urgent],
         *([""] if r.urgent else []),
-        f"**Suggested action:** {r.advice}",
+        f"**{w['action']}:** {r.advice}",
         "",
-        "## Patient",
+        f"## {w['about']}",
         f"- Age: {a.age if a.age is not None else 'not given'} · Gender: {a.gender}",
         f"- Weight: {f'{a.weight_kg:g} kg' if a.weight_kg else 'not given'} · "
         f"Height: {f'{a.height_cm:g} cm' if a.height_cm else 'not given'} · BMI: {r.bmi if r.bmi else 'n/a'}",
@@ -369,14 +441,14 @@ def report_text(r: Report) -> str:
         f"- Smoking: {SMOKING.get(a.smoking, a.smoking)} · Alcohol: {ALCOHOL.get(a.alcohol, a.alcohol)}",
         *([f"- Other habits: {a.other_habits.strip()}"] if a.other_habits.strip() else []),
         "",
-        "## Presenting problem",
+        f"## {w['problem']}",
         f"- Pain: {a.pain}/10",
         f"- How long: {DURATION.get(a.duration, a.duration)}",
         f"- Effect on work and daily life: {IMPACT.get(a.impact, a.impact)}",
         *([f"  - {a.impact_details.strip()}"] if a.impact_details.strip() else []),
         f"- Symptoms: {', '.join(r.symptoms) if r.symptoms else 'none listed'}",
-        *([f"  - Picked up from the patient's free text: {', '.join(r.symptoms_from_text)}"] if r.symptoms_from_text else []),
-        *([f"- In the patient's words: {a.other_symptoms.strip()}"] if a.other_symptoms.strip() else []),
+        *([f"  - {w['from_text']}: {', '.join(r.symptoms_from_text)}"] if r.symptoms_from_text else []),
+        *([f"- {w['own_words']}: {a.other_symptoms.strip()}"] if a.other_symptoms.strip() else []),
         *([f"- Notes: {a.notes.strip()}"] if a.notes.strip() else []),
         "",
         "## How the score adds up",
@@ -385,15 +457,15 @@ def report_text(r: Report) -> str:
         + (" (raised to the red-flag minimum)" if r.red_flags and r.score > sum(r.parts.values()) else ""),
         *([f"- Risk factors: {', '.join(r.risk_factors)}"] if r.risk_factors else []),
         "",
-        "## Top 3 possible conditions to consider",
+        f"## {w['conditions']}",
     ]
     if r.conditions:
         for i, c in enumerate(r.conditions, 1):
-            lines += [f"{i}. **{c.name}** ({round(c.match * 100)}% match): {c.about} *Usual route: {c.see}.*"]
+            lines += [f"{i}. **{c.name}** ({round(c.match * 100)}% match): {c.about} *{w['route']}: {c.see}.*"]
             lines += [f"   - {reason}" for reason in c.reasons]
     else:
-        lines.append("No condition in the table matched well enough. Assess clinically.")
-    lines += ["", f"*{DISCLAIMER}*"]
+        lines.append(w["no_match"])
+    lines += ["", f"*{w['disclaimer']}*"]
     return "\n".join(lines)
 
 

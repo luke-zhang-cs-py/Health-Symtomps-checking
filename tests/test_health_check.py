@@ -170,5 +170,50 @@ def test_reports_page_lists_red_flags_first_and_records_decisions():
 
 def test_dashboard_shows_unreviewed_red_flags():
     at = AppTest.from_file(str(APP / "Home.py"), default_timeout=60).run()
+    at.switch_page("practice_dashboard.py").run()
     assert not at.exception, [e.value for e in at.exception]
     assert any("red-flag" in e.value for e in at.error)
+
+
+def test_patient_wording_keeps_the_score_and_changes_only_the_words():
+    gp = hc.score(hc.DEMO_SUBMISSIONS[0][1], S)
+    patient = hc.for_patient(gp)
+    assert (patient.score, patient.band, patient.parts) == (gp.score, gp.band, gp.parts)
+    assert [c.name for c in patient.conditions] == [c.name for c in gp.conditions]
+    assert patient.advice == hc.PATIENT_BAND_ADVICE[gp.band]
+    assert all(c.reasons[0].startswith("You reported") for c in patient.conditions)
+    assert "What to do next" in hc.report_text(gp, "patient")
+    assert "Suggested action" in hc.report_text(gp) and "What to do next" not in hc.report_text(gp)
+
+
+def test_patient_red_flag_tells_them_to_call_999():
+    chest = replace(BASE, symptoms=["chest_pain"])
+    r = hc.score(chest, S)
+    assert r.urgent == [hc.RED_FLAG_ADVICE]
+    assert hc.for_patient(r).urgent == [hc.PATIENT_RED_FLAG_ADVICE]
+
+
+def test_survey_report_is_worded_for_the_patient_and_reaches_the_gp_inbox():
+    # Start from the router (Home.py) so we can move between the patient and GP pages in one session.
+    at = AppTest.from_file(str(APP / "Home.py"), default_timeout=60).run()
+    at.switch_page("pages/0_Health_Check.py").run()
+    at.button[0].click().run()  # "Fill in example answers"
+    at.button[1].click().run()  # the form's "See my report"
+    assert not at.exception, [e.value for e in at.exception]
+    assert not at.error, [e.value for e in at.error]
+    assert any(m.label == "Severity score" for m in at.metric)
+    shown = " ".join(str(x.value) for x in [*at.success, *at.info, *at.warning])
+    assert "What to do next" in shown and "Suggested action" not in shown
+    assert at.session_state["hc_last_ref"] == "HC-S001"
+
+    # The GP inbox, in the same session, lists the report in the practice's wording.
+    at.switch_page("pages/5_Health_Check_Reports.py").run()
+    assert not at.exception, [e.value for e in at.exception]
+    assert "HC-S001" in list(at.dataframe[0].value["Ref"])
+
+
+def test_survey_page_rejects_empty_form():
+    at = AppTest.from_file(str(APP / "pages/0_Health_Check.py"), default_timeout=60).run()
+    at.button[1].click().run()  # submit without answering
+    assert any("age" in e.value.lower() for e in at.error)
+    assert "hc_last_report" not in at.session_state
