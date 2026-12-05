@@ -2,6 +2,8 @@
 
 **Patients on Northern Ireland hospital waiting lists report how they're doing while they wait. Simple rules flag meaningful decline for GP review, and an equity dashboard checks that nobody is quietly left out.**
 
+**▶ Live demo: [luke-zhang-cs-py.github.io/Health-Symtomps-checking/](https://luke-zhang-cs-py.github.io/Health-Symtomps-checking/)**. It runs in your browser with nothing to install. The first load takes 20–60 seconds.
+
 > ⚠️ **Hackathon prototype. ALL DATA IS SYNTHETIC.** No real patient data is used, stored or requested, and please don't add any. Every threshold and population figure is a placeholder (see [`docs/assumptions.md`](docs/assumptions.md)).
 
 ## Pitch summary
@@ -22,7 +24,9 @@
 
 ## Run it
 
-You need Python 3.11 or newer.
+**No setup:** open the [live demo](https://luke-zhang-cs-py.github.io/Health-Symtomps-checking/). It's the same app running entirely in your browser via [stlite](https://github.com/whitphx/stlite) (Streamlit on Pyodide), so nothing you enter leaves your machine. Every merge to `main` redeploys it.
+
+**Locally:** you need Python 3.11 or newer.
 
 ```bash
 git clone <your-repo-url> waitwatch-ni
@@ -40,6 +44,8 @@ Other commands:
 ```bash
 pytest                                  # run all tests (about 5 seconds)
 python -m waitwatch.synthetic           # write the synthetic sample to data/*.csv (optional)
+python scripts/build_site.py            # build the GitHub Pages site into _site/ (optional)
+python -m http.server -d _site 8000     # ...and preview it at http://localhost:8000
 ```
 
 ### A 2-minute demo
@@ -72,7 +78,9 @@ docs/
   overview.md                project overview
   flagging_logic.md          every rule in plain English (for the pitch Q&A)
   assumptions.md             every assumption, its value and its source
-tests/                       pytest: flagging rules, synthetic data, simulation, page smoke tests
+site/index.html              GitHub Pages page that runs the app in the browser (stlite)
+scripts/build_site.py        builds the Pages site into _site/ (run by .github/workflows/pages.yml)
+tests/                       pytest: flagging rules, synthetic data, simulation, page smoke tests, site build
 data/                        generated files (gitignored except data/sample/)
 ```
 
@@ -91,6 +99,7 @@ data/                        generated files (gitignored except data/sample/)
 
 | Area | State |
 |---|---|
+| [Live demo on GitHub Pages](https://luke-zhang-cs-py.github.io/Health-Symtomps-checking/) | ✅ deploys on every merge to `main` |
 | Flagging rules + tests | ✅ done |
 | Synthetic generator + tests | ✅ done |
 | Patient / GP / Equity / Simulation pages | ✅ working prototype |

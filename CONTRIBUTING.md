@@ -11,6 +11,7 @@ This is for a hackathon team of 4–6 people with mixed coding experience. If so
 ## Branches
 
 - `main` is protected and **always demo-ready**. Nobody pushes to it directly.
+- Every merge to `main` redeploys the [live demo](https://luke-zhang-cs-py.github.io/Health-Symtomps-checking/) within a couple of minutes (the `pages` workflow), so a broken `main` means a broken demo.
 - Do all work on a feature branch named `feature/<page-or-module>`, for example:
   - `feature/patient-checkin`
   - `feature/gp-summary`
