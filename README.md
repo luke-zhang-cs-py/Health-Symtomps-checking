@@ -1,6 +1,6 @@
 # WaitWatch NI
 
-**Patients on Northern Ireland hospital waiting lists report how they're doing while they wait. Simple rules flag meaningful decline for GP review, and an equity dashboard checks that nobody is quietly left out.**
+**Patients on Northern Ireland hospital waiting lists report how they're doing while they wait. A transparent scoring engine flags meaningful decline for GP review, red-flag answers trigger an immediate "seek care today" message, and an equity dashboard checks that nobody is quietly left out.**
 
 **▶ Live demo: [luke-zhang-cs-py.github.io/Health-Symtomps-checking/](https://luke-zhang-cs-py.github.io/Health-Symtomps-checking/)**. It runs in your browser with nothing to install. The first load takes 20–60 seconds.
 
@@ -8,17 +8,18 @@
 
 ## Pitch summary
 
-**Problem.** People can wait a long time for planned treatment such as a hip or knee replacement, and some get much worse while they wait. Nobody routinely asks how they are, so decline is noticed late or not at all.
+**Problem.** People can wait a long time for planned treatment, and some get much worse while they wait. Nobody routinely asks how they are, so decline is noticed late or not at all.
 
 **What we built.**
 
-1. **Patient check-in**: a 12-question function questionnaire by web or SMS (with phone and pharmacy as other channels), in English or Polish, every 12 weeks. Patients can also send one extra *"I'm getting worse"* report a month.
-2. **Transparent, rule-based flagging**: a flag fires on a big enough fall from the patient's own baseline, or a very low score. Unreliable-looking answers go to a person first. No AI.
-3. **GP summary**: one page per flagged patient showing trend, change from baseline and weeks waited, with confirm / not confirm buttons.
-4. **Equity dashboard**: check-ins, flag rate and GP confirmation rate by deprivation quintile.
-5. **Simulation**: 20,000 synthetic patients over two years, comparing check-ins ON and OFF, with sliders and a sensitivity grid.
+1. **Patient check-in** for five specialties (orthopaedics, ENT, ophthalmology, gynaecology, gastroenterology), by web or SMS, in English or Polish. Red-flag questions come first, then an 8-item core module and 3–5 specialty questions, all defined in [`config/questionnaire.yaml`](config/questionnaire.yaml). Adding a specialty needs YAML only.
+2. **Red-flag override**: any "yes" tells the patient *"Contact your GP today or call 999 / go to ED if severe."* at once and skips all other scoring. It's hard-coded and can't be switched off by config.
+3. **Deterministic scoring engine** ([`waitwatch/scoring.py`](waitwatch/scoring.py)): per-domain reliable change index, trend slope, functional impact and medication combine into a 0–100 deterioration index. Contradictory or implausible answers go to a person first. No AI. Explained in [`docs/scoring_algorithm.md`](docs/scoring_algorithm.md).
+4. **GP summary**: a ranked review queue (deterioration, then weeks waited; deprivation is never an input), with the reasons for every decision, RCI per domain and the trend.
+5. **Equity dashboard**: response, classifications, flag rate and GP confirmation rate by deprivation quintile and by specialty.
+6. **Simulation**: 20,000 synthetic orthopaedic patients over two years, comparing check-ins ON and OFF, with sliders and a sensitivity grid. It still uses the original 0–48 rules (see Status).
 
-**The guardrail that matters:** *a flag never changes anyone's place in the queue.* It only creates a GP review item marked pending, confirmed or not confirmed.
+**The guardrail that matters:** *a flag never changes anyone's place on the hospital waiting list.* It only puts the patient on their GP's review list, marked pending, confirmed or not confirmed.
 
 **Illustrative result (synthetic data, placeholder assumptions):** with check-ins ON, about 84% of synthetic patients who truly deteriorate are flagged. The median time until someone notices drops from about 10 weeks to about 4. The cost is extra GP reviews for patients who weren't really deteriorating, which the simulation counts. These numbers come from made-up inputs and show the *mechanism*, not a real-world effect.
 
@@ -37,22 +38,24 @@ pip install -r requirements.txt
 streamlit run app/Home.py
 ```
 
-The app opens at http://localhost:8501. Synthetic data is generated in memory from the seed in `config/settings.yaml`, so there's nothing to download or set up.
+The app opens at http://localhost:8501. Synthetic data is generated in memory from the seeds in `config/settings.yaml`, so there's nothing to download or set up.
+
+**Specialty mix from NISRA (optional):** put the NISRA outpatient waiting-time Excel file in `data/raw/` (gitignored). The generator reads its specialty counts table to set how many synthetic patients each specialty gets. Without it, or if it can't be parsed, the generator uses the placeholder shares in `config/questionnaire.yaml` and prints a warning. The live demo always uses the placeholders.
 
 Other commands:
 
 ```bash
 pytest                                  # run all tests (about 5 seconds)
-python -m waitwatch.synthetic           # write the synthetic sample to data/*.csv (optional)
+python -m waitwatch.synthetic --multispecialty   # write the multi-specialty sample to data/v2_*.csv (optional)
 python scripts/build_site.py            # build the GitHub Pages site into _site/ (optional)
 python -m http.server -d _site 8000     # ...and preview it at http://localhost:8000
 ```
 
 ### A 2-minute demo
 
-1. **Patient check-in**: pick a demo patient, answer mostly "A lot" and send. A big sudden fall goes to *human review* first (implausible jump). Send the same answers again and the patient is **flagged**. Try **Polski** and the **SMS** tab.
-2. **GP summary**: the patient you just flagged is at the top, marked *NEW this session*. Look at the trend and the item changes, then click **Confirm deterioration**.
-3. **Equity dashboard**: flag rate against confirmation rate by quintile, and what each pattern might mean.
+1. **Patient check-in**: pick a specialty and a demo patient. Answer the red flag "No", then answer every question at the worst level and send. A huge sudden change goes to a *human check* first (implausible jump). Send the same answers again and the patient is **flagged**. Then try answering a red flag "Yes". Try **Polski** and the **SMS** tab.
+2. **GP summary**: the patient you just flagged is in the ranked queue, marked *(new)*. Read the reasons, the RCI per domain and the trend line, then click **Confirm deterioration**.
+3. **Equity dashboard**: classifications and confirmation rate by quintile and specialty, and what the patterns might mean.
 4. **Simulation**: move the sliders (try halving the response rate) and look at the sensitivity grid.
 
 Anything you submit lives only in your browser session. Use "Reset demo" on the Patient page to start again.
@@ -64,30 +67,37 @@ app/
   Home.py                    landing page + pitch story
   common.py                  shared page helpers (data, chart labels, EN/PL text)
   pages/1_Patient_Checkin.py web form + simulated SMS, EN/PL
-  pages/2_GP_Summary.py      one page per flagged patient
+  pages/2_GP_Summary.py      ranked GP review queue + one page per patient
   pages/3_Equity_Dashboard.py
   pages/4_Simulation.py
 waitwatch/                   all logic lives here (no Streamlit), so it can be tested
-  questionnaire.py           placeholder 12-item questionnaire, scored 0–48 (higher = better)
-  flagging.py                deterministic rules: no ML, no LLM
-  synthetic.py               seeded synthetic patient generator
+  question_bank.py           loads and validates config/questionnaire.yaml
+  scoring.py                 v2 deterministic scoring engine: no ML, no LLM
+  synthetic.py               seeded synthetic patient generators (+ NISRA specialty-mix reader)
+  questionnaire.py           v1 placeholder 12-item questionnaire, 0–48 (used by the simulation)
+  flagging.py                v1 rules (used by the simulation)
   simulation.py              two-year forward simulation, check-ins ON vs OFF
   config.py                  loads config/settings.yaml
-config/settings.yaml         EVERY tunable number
+config/questionnaire.yaml    the question bank: domains, core + specialty modules, red flags
+config/settings.yaml         every other tunable number
 docs/
   overview.md                project overview
-  flagging_logic.md          every rule in plain English (for the pitch Q&A)
+  scoring_algorithm.md       the v2 engine step by step, with a worked example (for the pitch Q&A)
+  questionnaire_design.md    every question, its domain and what it is modelled on
+  flagging_logic.md          the v1 rules (still used by the simulation)
   assumptions.md             every assumption, its value and its source
 site/index.html              GitHub Pages page that runs the app in the browser (stlite)
 scripts/build_site.py        builds the Pages site into _site/ (run by .github/workflows/pages.yml)
-tests/                       pytest: flagging rules, synthetic data, simulation, page smoke tests, site build
+tests/                       pytest: scoring engine, question bank, synthetic data, flagging, simulation, pages, site build
 data/                        generated files (gitignored except data/sample/)
 ```
 
 ## Key design decisions
 
-- **Rule-based flagging only.** See [`docs/flagging_logic.md`](docs/flagging_logic.md). The thresholds are in `config/settings.yaml`.
-- **Placeholder questionnaire.** It is *not* the Oxford Hip/Knee Score (licensed). To swap it, follow the steps at the top of `waitwatch/questionnaire.py`.
+- **Deterministic scoring only.** See [`docs/scoring_algorithm.md`](docs/scoring_algorithm.md). Thresholds and weights are in `config/`, and weights that don't sum to 1 are rejected with a clear error.
+- **Red flags always win**, and no config value can turn that off. The red flags themselves are **examples that require clinical sign-off**.
+- **Fair ranking.** The GP queue sees only deterioration index and weeks waited; a test asserts deprivation is not an input.
+- **Placeholder questions**, modelled on Oxford Hip/Knee, SNOT-22, VFQ-25, PHQ-2 and menorrhagia questionnaires but in our own words and not validated. See [`docs/questionnaire_design.md`](docs/questionnaire_design.md).
 - **No LLM.** If one is ever added, it may only rewrite or translate the GP summary, behind a toggle, labelled "AI-generated — check before use".
 - **Every chart is labelled** "Synthetic data — illustrative only".
 
@@ -100,10 +110,12 @@ data/                        generated files (gitignored except data/sample/)
 | Area | State |
 |---|---|
 | [Live demo on GitHub Pages](https://luke-zhang-cs-py.github.io/Health-Symtomps-checking/) | ✅ deploys on every merge to `main` |
-| Flagging rules + tests | ✅ done |
-| Synthetic generator + tests | ✅ done |
+| Multi-specialty question bank + v2 scoring engine + tests | ✅ done |
+| Synthetic generators (multi-specialty with NISRA mix; orthopaedic) + tests | ✅ done |
 | Patient / GP / Equity / Simulation pages | ✅ working prototype |
-| Docs: flagging logic, assumptions | ✅ first draft |
+| Simulation on the v2 engine | ❌ TODO (still uses the v1 0–48 rules) |
+| Red flags signed off by a clinician | ❌ TODO |
+| Docs: scoring algorithm, questionnaire design, assumptions | ✅ first draft |
 | Sourced figures for placeholders | ❌ TODO, see `docs/assumptions.md` |
 | Polish translation checked by a native speaker | ❌ TODO |
 | `docs/overview.md` | ❌ TODO (paste in) |

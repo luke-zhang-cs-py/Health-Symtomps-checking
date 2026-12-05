@@ -29,8 +29,9 @@ ENTRYPOINT = "app/Home.py"
 # What the app needs at runtime. Tests, data/ and docs/ are left out.
 SOURCE_GLOBS = ["app/**/*.py", "waitwatch/**/*.py", "config/*.yaml"]
 
-# Streamlit is bundled with stlite; pytest is only for tests.
-SKIP_REQUIREMENTS = {"streamlit", "pytest"}
+# Streamlit is bundled with stlite; pytest is only for tests. openpyxl only reads the
+# NISRA Excel file in data/raw/, which the site doesn't ship (it uses placeholder shares).
+SKIP_REQUIREMENTS = {"streamlit", "pytest", "openpyxl"}
 
 
 def runtime_requirements() -> list[str]:

@@ -83,3 +83,66 @@ These are choices about how the model works. Each is ASSUMPTION — unsourced.
 - **Any difference between quintiles** comes entirely from the placeholder channel mix and response rates above.
 
 Use the Simulation page's sliders and sensitivity grid to show how the conclusions move.
+
+---
+
+# v2: multi-specialty question bank and scoring engine
+
+Used by the Patient, GP and Equity pages. The tables above (v1) still apply to the Simulation page and to the shared population settings (quintile split, Trusts, channel mix, response rates, age), which the v2 sample reuses.
+
+## Question bank (`config/questionnaire.yaml`)
+
+| Setting | Value | What it means | Source |
+|---|---|---|---|
+| Every question's wording | see `docs/questionnaire_design.md` | Placeholder questions modelled on Oxford Hip/Knee, SNOT-22, VFQ-25, PHQ-2, menorrhagia questionnaires and IBS-SSS/GSRS | ASSUMPTION — unsourced. Concepts only, not validated, not the licensed instruments. |
+| Red flags | 1–2 per specialty | Warning-sign questions; any "yes" gives URGENT_SELF_REFER | **EXAMPLES — REQUIRES CLINICAL SIGN-OFF** |
+| `domains.*.weight` | pain 0.25, function 0.25, specialty 0.20, sleep 0.10, mood 0.10, global 0.05, medication 0.05 | Share of the composite score (must sum to 1) | ASSUMPTION — unsourced |
+| `domains.*.sd` | pain 20, function 22, sleep 25, mood 25, specialty 20 (0–100 scale) | Spread of domain scores, for the RCI | PLACEHOLDER — unsourced. TODO: replace with published SDs for each instrument. |
+| `domains.*.test_retest_r` | pain 0.80, function 0.85, sleep 0.75, mood 0.80, specialty 0.85 | Test–retest reliability, for the RCI | PLACEHOLDER — unsourced. TODO: replace with published reliabilities. |
+| `domains.global/medication.reliable_change` | false | No RCI for single yes/no-style answers; they feed the index directly | ASSUMPTION — unsourced |
+| `specialty_modules.*.fallback_share` | 0.20 each | Specialty mix when no NISRA file is available | PLACEHOLDER — unsourced. TODO: replace with sourced figure (the NISRA file does this automatically when present). |
+| `specialty_modules.*.nisra_names` | e.g. "Trauma & Orthopaedics" | Names matched in the NISRA outpatient file | ASSUMPTION: check against the actual NISRA release's specialty names. |
+| `consistency_pairs` | mood_low↔mood_interest, daily_activity↔work_caring, walking_distance↔stairs, bleeding_heaviness↔flooding | Items expected to agree | ASSUMPTION — unsourced |
+
+## Scoring engine (`config/settings.yaml`, `scoring:`)
+
+| Setting | Value | What it means | Source |
+|---|---|---|---|
+| `rci_threshold` | 1.96 | RCI at or above this = reliable deterioration | Convention: Jacobson N.S. & Truax P. (1991), *J Consult Clin Psychol* 59(1):12–19. The SD and r it uses are placeholders. |
+| `slope.min_checkins` / `max_checkins` | 3 / 5 | Check-ins used for the trend | ASSUMPTION — unsourced (from the project brief) |
+| `slope.per_weeks` | 4 | Trend reported per 4 weeks | ASSUMPTION — unsourced (from the project brief) |
+| `deterioration_index.weights` | reliable change 0.40, slope 0.25, functional impact 0.20, more medication 0.15 | Make-up of the 0–100 index (must sum to 1) | ASSUMPTION — unsourced |
+| `reliable_change_domains_for_max` | 2 | Reliably worse domains for full marks on that component | ASSUMPTION — unsourced |
+| `slope_for_max` | 10 points per 4 weeks | Trend for full marks on that component | ASSUMPTION — unsourced |
+| `thresholds.flag_index` | 50 | Index at or above this → FLAG_FOR_REVIEW | ASSUMPTION — unsourced |
+| `thresholds.monitor_index` | 25 | Index at or above this → MONITOR | ASSUMPTION — unsourced |
+| `thresholds.severe_composite` | 80 | Composite at or above this → FLAG_FOR_REVIEW regardless | ASSUMPTION — unsourced |
+| `thresholds.monitor_slope` | 3 points per 4 weeks | Worsening trend → at least MONITOR | ASSUMPTION — unsourced |
+| `consistency.implausible_jump` | 35 composite points | Change between consecutive check-ins → HUMAN_CHECK | ASSUMPTION — unsourced |
+| `consistency.pair_gap` | 0.75 (on the 0–1 scale) | Related items this far apart are inconsistent | ASSUMPTION — unsourced |
+| `consistency.global_contradiction_points` | 20 | "Better" with composite up 20+, or "worse" with it down 20+ | ASSUMPTION — unsourced |
+| `consistency.min_inconsistent` | 2 | This many inconsistencies → HUMAN_CHECK | ASSUMPTION — unsourced |
+| Red-flag override | always on | Any red flag "yes" → URGENT_SELF_REFER | Design rule from the brief. Hard-coded, not configurable. |
+
+## Multi-specialty synthetic sample (`config/settings.yaml`, `synthetic_v2:`)
+
+| Setting | Value | What it means | Source |
+|---|---|---|---|
+| `seed` / `n_patients` | 2027 / 600 | Reproducibility and sample size | n/a |
+| `checkin_interval_weeks` | 6 | Weeks between check-ins | ASSUMPTION — unsourced |
+| Specialty mix | from the NISRA outpatient Excel file in `data/raw/`, else `fallback_share` | Share of patients per specialty | NISRA file when present (not committed); otherwise PLACEHOLDER |
+| `sex_female_share` | 0.5 (gynaecology always female) | Sex split | PLACEHOLDER — unsourced |
+| `archetypes` | stable 0.55, slow worsening 0.25, sharp 0.10, noisy 0.05, exaggerator 0.05 | Patterns of change while waiting | PLACEHOLDER — unsourced |
+| `baseline_severity` | mean 0.40, SD 0.13 (0–1) | Latent severity at listing | PLACEHOLDER — unsourced |
+| `slow_worsening_per_week` / `sharp_worsening_per_week` | 0.004 / 0.02 | Rate of decline | PLACEHOLDER — unsourced |
+| `item_noise_sd` | 0.08 | Answer-to-answer noise | PLACEHOLDER — unsourced |
+| `red_flag_patient_share` | 0.02 | Patients who report a red flag once | PLACEHOLDER — unsourced (≈2% from the brief) |
+| `exaggeration_prob_per_checkin` | 0.25 | How often an exaggerator answers everything at the worst level | PLACEHOLDER — unsourced |
+| `gp_review.*` | completed 0.70; confirm 0.80 if truly worsening, 0.20 if not | Synthetic GP decisions | PLACEHOLDER — unsourced |
+
+### v2 modelling assumptions (built into the code)
+
+1. Each synthetic patient has one latent severity (0–1) that drives all their answers; items differ only by noise. Real conditions affect domains unevenly.
+2. "Noisy" responders sometimes misread the scale, so related item pairs land at opposite ends. Exaggerators sometimes answer everything at the worst level.
+3. "Truly worsening" (for synthetic GP confirmations) means the slow-worsening or sharp archetypes.
+4. Response depends on channel only (as in v1). Red-flag questions are answered "no" except for the single red-flag check-in of the ~2% of patients who have one.

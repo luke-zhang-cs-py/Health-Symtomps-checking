@@ -5,8 +5,8 @@ This is for a hackathon team of 4–6 people with mixed coding experience. If so
 ## The three hard rules
 
 1. **Synthetic data only.** Never add real patient data, and never ask anyone for it. That includes screenshots from real systems.
-2. **Flagging is rule-based and never changes queue position.** No ML or LLM in `waitwatch/flagging.py`. A flag creates a GP review item and nothing else.
-3. **Numbers go in `config/settings.yaml`.** Each new number also gets a line in `docs/assumptions.md` giving its source, or "ASSUMPTION — unsourced".
+2. **Scoring is deterministic and never changes waiting-list position.** No ML or LLM in `waitwatch/scoring.py` or `waitwatch/flagging.py`. A flag puts the patient on the GP review list and nothing else. The red-flag override must stay hard-coded, and deprivation must never be an input to the GP queue ranking (tests check both).
+3. **Numbers go in `config/`** (`settings.yaml`, or `questionnaire.yaml` for anything about the questions). Each new number also gets a line in `docs/assumptions.md` giving its source, or "ASSUMPTION — unsourced".
 
 ## Branches
 
@@ -46,13 +46,13 @@ Then open a Pull Request (PR) on GitHub.
 
 | Area | Files | Owner |
 |---|---|---|
-| Patient page | `app/pages/1_Patient_Checkin.py`, `waitwatch/questionnaire.py` | _name_ |
+| Patient page + question bank | `app/pages/1_Patient_Checkin.py`, `config/questionnaire.yaml` | _name_ |
 | GP page | `app/pages/2_GP_Summary.py` | _name_ |
 | Equity dashboard | `app/pages/3_Equity_Dashboard.py` | _name_ |
 | Simulation | `app/pages/4_Simulation.py`, `waitwatch/simulation.py` | _name_ |
 | Docs / pitch | `README.md`, `docs/`, `app/Home.py` | _name_ |
 
-Core logic (`waitwatch/flagging.py`, `waitwatch/synthetic.py`, `config/settings.yaml`) is shared. Changes there need a reviewer who isn't the author **and** a heads-up in the team chat, because every page depends on it.
+Core logic (`waitwatch/scoring.py`, `waitwatch/question_bank.py`, `waitwatch/synthetic.py`, `waitwatch/flagging.py`, `config/settings.yaml`) is shared. Changes there need a reviewer who isn't the author **and** a heads-up in the team chat, because every page depends on it.
 
 "Owner" means you are the go-to person and the reviewer of last resort. It doesn't mean nobody else may touch the file.
 

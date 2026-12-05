@@ -4,6 +4,7 @@ pandas>=2.2
 numpy>=1.26
 plotly>=5.20
 pyyaml>=6.0
+openpyxl>=3.1      # reads the NISRA outpatient Excel file in data/raw/
 
 # Tests
 pytest>=8.0

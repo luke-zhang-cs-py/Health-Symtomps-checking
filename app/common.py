@@ -4,6 +4,10 @@ Importing this module also puts the repo root on sys.path, so pages can
 `import waitwatch` without installing the package. Every page should do
 `import common` before importing anything from waitwatch.
 
+The Patient, GP and Equity pages use the multi-specialty sample and the v2
+scoring engine (waitwatch/scoring.py). The Simulation page still uses the
+original orthopaedic model and imports what it needs directly.
+
 Demo state lives in st.session_state, so a check-in submitted on the
 Patient page shows up on the GP and Equity pages in the same browser
 session. Nothing is saved to disk.
@@ -23,23 +27,39 @@ import pandas as pd  # noqa: E402
 import plotly.graph_objects as go  # noqa: E402
 import streamlit as st  # noqa: E402
 
-from waitwatch import flagging as fl  # noqa: E402
-from waitwatch import questionnaire as q  # noqa: E402
+from waitwatch import flagging as fl  # noqa: E402  (review statuses: pending / confirmed / not confirmed)
+from waitwatch import scoring as sc  # noqa: E402
 from waitwatch.config import load_settings  # noqa: E402
-from waitwatch.synthetic import generate_dataset, run_flagging  # noqa: E402
+from waitwatch.question_bank import QuestionBank, load_question_bank  # noqa: E402
+from waitwatch.synthetic import classifications_frame, classify_patient_history, generate_multispecialty_dataset  # noqa: E402
 
 SYNTHETIC_LABEL = "Synthetic data — illustrative only"
 
 # Restrained palette used on every page
 COLOR_ON = "#1d4ed8"  # check-ins ON / primary
 COLOR_OFF = "#94a3b8"  # check-ins OFF / secondary
-OUTCOME_COLORS = {
-    fl.FLAG: "#dc2626",
-    fl.HUMAN_REVIEW: "#d97706",
-    fl.NO_ACTION: "#1d4ed8",
-    "baseline": "#0f172a",
-}
 STATUS_COLORS = {
+    sc.URGENT_SELF_REFER: "#7f1d1d",
+    sc.FLAG_FOR_REVIEW: "#dc2626",
+    sc.HUMAN_CHECK: "#d97706",
+    sc.MONITOR: "#60a5fa",
+    sc.STABLE: "#cbd5e1",
+}
+STATUS_LABELS = {
+    sc.URGENT_SELF_REFER: "Urgent: told to seek care today",
+    sc.FLAG_FOR_REVIEW: "Flag for GP review",
+    sc.HUMAN_CHECK: "Human check",
+    sc.MONITOR: "Monitor",
+    sc.STABLE: "Stable",
+}
+STATUS_SHORT = {
+    sc.URGENT_SELF_REFER: "Urgent",
+    sc.FLAG_FOR_REVIEW: "Flagged",
+    sc.HUMAN_CHECK: "Check",
+    sc.MONITOR: "Monitor",
+    sc.STABLE: "Stable",
+}
+REVIEW_COLORS = {
     fl.REVIEW_PENDING: "#94a3b8",
     fl.REVIEW_CONFIRMED: "#dc2626",
     fl.REVIEW_NOT_CONFIRMED: "#1d4ed8",
@@ -51,9 +71,14 @@ def settings() -> dict:
     return load_settings()
 
 
-def rules() -> fl.FlagRules:
-    """Return the flagging rules built from settings."""
-    return fl.FlagRules.from_settings(settings())
+def bank() -> QuestionBank:
+    """Return the question bank from config/questionnaire.yaml."""
+    return load_question_bank()
+
+
+def scoring_rules() -> sc.ScoringRules:
+    """Return the v2 scoring rules built from settings."""
+    return sc.ScoringRules.from_settings(settings())
 
 
 def page_header(title: str, subtitle: str | None = None) -> None:
@@ -85,9 +110,14 @@ def label_chart(fig: go.Figure, title: str | None = None) -> go.Figure:
     fig.update_layout(
         title=dict(text=title, x=0, font=dict(size=15)) if title else None,
         margin=dict(t=70, l=10, r=10, b=10),
-        legend=dict(orientation="h", yanchor="bottom", y=-0.3, x=0),
+        legend=dict(orientation="h", yanchor="top", y=-0.22, x=0),  # below the x-axis title
     )
     return fig
+
+
+def today() -> date:
+    """'Today' in the synthetic world (settings: synthetic.as_of_date)."""
+    return date.fromisoformat(str(settings()["synthetic"]["as_of_date"]))
 
 
 # ---------------------------------------------------------------------------
@@ -96,9 +126,9 @@ def label_chart(fig: go.Figure, title: str | None = None) -> go.Figure:
 
 
 @st.cache_data(show_spinner="Generating synthetic patients…")
-def base_data() -> dict[str, pd.DataFrame]:
-    """The seeded synthetic sample (same every time for the same seed)."""
-    return generate_dataset()
+def base_data() -> dict:
+    """The seeded multi-specialty synthetic sample (same every time for the same seed)."""
+    return generate_multispecialty_dataset()
 
 
 def _state() -> dict:
@@ -108,24 +138,25 @@ def _state() -> dict:
     return ss
 
 
-def add_live_checkin(patient_id: str, when: date, items: dict[str, int] | None, scheduled: bool, channel: str) -> None:
+def add_live_checkin(patient_id: str, responses: dict[str, int], red_flags: dict[str, bool], channel: str) -> None:
     """Record a check-in submitted on the Patient page for this browser session."""
+    patient = base_data()["patients"].set_index("patient_id").loc[patient_id]
     row = {
         "patient_id": patient_id,
-        "week": None,
-        "date": when,
-        "scheduled": scheduled,
-        "answered": items is not None,
+        "week": int(patient["weeks_waited"]),  # "today" for this patient
+        "date": today(),
+        "scheduled": True,
+        "answered": True,
         "channel": channel,
-        **(items or {k: pd.NA for k in q.ITEM_KEYS}),
-        "score": q.score(items) if items else pd.NA,
+        **responses,
+        **red_flags,
         "live": True,
     }
     _state()["live_checkins"].append(row)
 
 
 def set_review_status(patient_id: str, status: str) -> None:
-    """Record a GP decision for this session (does not touch queue position)."""
+    """Record a GP decision for this session. It updates the review item only, never queue position."""
     if status not in fl.REVIEW_STATUSES:
         raise ValueError(status)
     _state()["review_status"][patient_id] = status
@@ -137,35 +168,46 @@ def reset_demo() -> None:
     st.session_state["review_status"] = {}
 
 
-def current_data() -> dict[str, pd.DataFrame]:
+def current_data() -> dict:
     """The synthetic sample with this session's check-ins and GP decisions applied.
 
-    Patients with new check-ins are re-run through the flagging rules. A
-    newly flagged patient gets a "pending" GP review item.
+    Patients with new check-ins are re-scored with the v2 engine. A newly
+    flagged patient gets a "pending" GP review item.
     """
     base = base_data()
     ss = _state()
     patients = base["patients"]
     checkins = base["checkins"].assign(live=False)
-    decisions = base["decisions"]
+    classifications = base["classifications"].assign(live=False)
     reviews = base["reviews"].assign(live=False)
 
     if ss["live_checkins"]:
         live = pd.DataFrame(ss["live_checkins"])
         checkins = pd.concat([checkins, live], ignore_index=True)
         touched = set(live["patient_id"])
-        sub = checkins[checkins["patient_id"].isin(touched)].sort_values(["patient_id", "date"], kind="stable")
-        new_dec = run_flagging(patients[patients["patient_id"].isin(touched)], sub, settings())
-        decisions = pd.concat([decisions[~decisions["patient_id"].isin(touched)], new_dec], ignore_index=True)
+        spec = patients.set_index("patient_id")["specialty"]
+        b, rules = bank(), scoring_rules()
+        results = []
+        for pid in sorted(touched):
+            rows = checkins[checkins["patient_id"] == pid].sort_values(["week", "live"], kind="stable")
+            for idx, c in classify_patient_history(rows, spec[pid], b, rules):
+                results.append((pid, int(checkins.at[idx, "week"]), checkins.at[idx, "date"], c))
+        rescored = classifications_frame(results, b)
+        rescored["live"] = False
+        # Live check-ins sort last, so a patient's classifications beyond their base count are this session's.
+        for pid in touched:
+            n_old = int(base["classifications"]["patient_id"].eq(pid).sum())
+            mask = rescored["patient_id"].eq(pid)
+            rescored.loc[rescored[mask].index[n_old:], "live"] = True
+        classifications = pd.concat(
+            [classifications[~classifications["patient_id"].isin(touched)], rescored], ignore_index=True
+        )
         already = set(reviews["patient_id"])
-        first_flags = new_dec[(new_dec["outcome"] == fl.FLAG) & ~new_dec["patient_id"].isin(already)]
+        first_flags = rescored[(rescored["status"] == sc.FLAG_FOR_REVIEW) & ~rescored["patient_id"].isin(already)]
         first_flags = first_flags.groupby("patient_id").head(1)
         if len(first_flags):
-            new_reviews = first_flags[["patient_id", "date", "score", "change_from_baseline", "reasons"]].rename(
-                columns={"date": "created"}
-            )
-            new_reviews = new_reviews.assign(status=fl.REVIEW_PENDING, live=True)
-            reviews = pd.concat([reviews, new_reviews], ignore_index=True)
+            new_reviews = first_flags[["patient_id", "date", "deterioration_index"]].rename(columns={"date": "created"})
+            reviews = pd.concat([reviews, new_reviews.assign(status=fl.REVIEW_PENDING, live=True)], ignore_index=True)
 
     if ss["review_status"]:
         overrides = reviews["patient_id"].map(ss["review_status"])
@@ -173,16 +215,34 @@ def current_data() -> dict[str, pd.DataFrame]:
 
     return {
         "patients": patients,
-        "baselines": base["baselines"],
         "checkins": checkins,
-        "decisions": decisions,
+        "classifications": classifications,
         "reviews": reviews,
+        "specialty_mix_source": base["specialty_mix_source"],
     }
 
 
-def today() -> date:
-    """'Today' in the synthetic world (settings: synthetic.as_of_date)."""
-    return date.fromisoformat(str(settings()["synthetic"]["as_of_date"]))
+def latest_classifications(data: dict) -> pd.DataFrame:
+    """Each patient's most recent classification, joined to their patient record."""
+    c = data["classifications"].sort_values(["patient_id", "week"], kind="stable")
+    latest = c.groupby("patient_id").tail(1)
+    return latest.merge(data["patients"], on="patient_id", how="left")
+
+
+def gp_queue(data: dict) -> list[sc.QueueEntry]:
+    """Patients currently flagged whose GP review is still pending, ranked by review_queue_rank().
+
+    Only clinical deterioration and weeks waited go in: QueueEntry has no
+    deprivation field.
+    """
+    latest = latest_classifications(data)
+    review_status = data["reviews"].set_index("patient_id")["status"]
+    entries = [
+        sc.QueueEntry(r.patient_id, r.status, float(r.deterioration_index), int(r.weeks_waited))
+        for r in latest.itertuples(index=False)
+        if review_status.get(r.patient_id, fl.REVIEW_PENDING) == fl.REVIEW_PENDING
+    ]
+    return sc.review_queue_rank(entries)
 
 
 # ---------------------------------------------------------------------------
@@ -190,61 +250,68 @@ def today() -> date:
 # The Polish is a first draft: have a native speaker check it.
 # ---------------------------------------------------------------------------
 
+URGENT_MESSAGE_PL = "Skontaktuj się dziś ze swoim lekarzem rodzinnym (GP) lub zadzwoń pod 999 / jedź na SOR, jeśli objawy są poważne."
+
 T = {
     "en": {
-        "language": "Language",
         "patient": "Demo patient (synthetic)",
-        "type": "Type of check-in",
-        "scheduled": "Scheduled check-in",
-        "extra": "Extra report: I'm getting worse",
+        "specialty": "Specialty",
         "web_tab": "Web check-in",
         "sms_tab": "SMS conversation (simulated)",
+        "red_flags_title": "First, a few important questions",
+        "questions_title": "How you have been",
+        "yes": "Yes",
+        "no": "No",
         "submit": "Send my answers",
-        "unanswered": "Please answer every question before sending.",
-        "flag": "Thank you. Your answers suggest your symptoms have changed since you joined the list, "
-        "so we have asked your GP practice to review them. **This does not change your place on the waiting list.**",
-        "human_review": "Thank you. A member of the team may contact you to check your answers before anything "
+        "send_urgent": "Send this report",
+        "unanswered": "Answer every question before sending.",
+        "urgent_title": "Please act today",
+        sc.FLAG_FOR_REVIEW: "Thank you. Your answers suggest your condition has got worse, so we have asked your GP "
+        "practice to review them. **This does not change your place on the waiting list.**",
+        sc.HUMAN_CHECK: "Thank you. A member of the team may contact you to check your answers before anything "
         "else happens. This does not change your place on the waiting list.",
-        "rejected_extra": "You have already sent an extra report in the last {days} days, so we couldn't accept "
-        "this one. If you are worried, please contact your GP practice.",
-        "no_action": "Thank you, your answers have been recorded. Your next check-in is due around {next}.",
+        sc.MONITOR: "Thank you. Some answers suggest things may be changing, so we'll keep a closer eye on your "
+        "check-ins. This does not change your place on the waiting list. Next check-in around {next}.",
+        sc.STABLE: "Thank you, your answers have been recorded. Your next check-in is due around {next}.",
         "safety": "If your symptoms suddenly get much worse, contact your GP practice. In an emergency, call 999.",
-        "sms_intro": "WaitWatch NI: Hi, it's time for your hip/knee waiting list check-in. There are 12 short "
-        "questions. Reply with a number: 4 = Not at all, 3 = A little, 2 = Moderately, 1 = A lot, "
-        "0 = Unable. Reply STOP to opt out.",
-        "sms_question": "Q{n}/12: In the past week, how much has your joint problem made it harder to {text}?",
-        "sms_invalid": "Sorry, please reply with a single number from 0 to 4.",
+        "sms_intro": "WaitWatch NI: Hi, it's time for your waiting list check-in. Reply with the number or letter "
+        "shown for each question. Reply STOP to opt out.",
+        "sms_yes_no": "Reply Y for yes or N for no.",
+        "sms_range": "Reply {lo} to {hi}.",
+        "sms_invalid": "Sorry, I didn't understand that. {hint}",
         "sms_stop": "You have opted out of WaitWatch NI texts. You stay on the waiting list as before.",
-        "sms_placeholder": "Type your reply (0–4)",
+        "sms_placeholder": "Type your reply",
         "sms_restart": "Restart conversation",
     },
     "pl": {
-        "language": "Język",
         "patient": "Pacjent demonstracyjny (syntetyczny)",
-        "type": "Rodzaj zgłoszenia",
-        "scheduled": "Planowane zgłoszenie",
-        "extra": "Dodatkowe zgłoszenie: czuję się gorzej",
+        "specialty": "Specjalność",
         "web_tab": "Zgłoszenie przez internet",
         "sms_tab": "Rozmowa SMS (symulacja)",
+        "red_flags_title": "Najpierw kilka ważnych pytań",
+        "questions_title": "Jak się czujesz",
+        "yes": "Tak",
+        "no": "Nie",
         "submit": "Wyślij odpowiedzi",
-        "unanswered": "Prosimy odpowiedzieć na wszystkie pytania przed wysłaniem.",
-        "flag": "Dziękujemy. Z Twoich odpowiedzi wynika, że objawy zmieniły się od czasu wpisania na listę, "
-        "dlatego poprosiliśmy Twoją przychodnię (GP) o ich przejrzenie. "
-        "**Nie zmienia to Twojego miejsca na liście oczekujących.**",
-        "human_review": "Dziękujemy. Ktoś z zespołu może się z Tobą skontaktować, aby sprawdzić Twoje odpowiedzi, "
+        "send_urgent": "Wyślij to zgłoszenie",
+        "unanswered": "Odpowiedz na wszystkie pytania przed wysłaniem.",
+        "urgent_title": "Prosimy o działanie jeszcze dziś",
+        sc.FLAG_FOR_REVIEW: "Dziękujemy. Z Twoich odpowiedzi wynika, że Twój stan się pogorszył, dlatego poprosiliśmy "
+        "Twoją przychodnię (GP) o ich przejrzenie. **Nie zmienia to Twojego miejsca na liście oczekujących.**",
+        sc.HUMAN_CHECK: "Dziękujemy. Ktoś z zespołu może się z Tobą skontaktować, aby sprawdzić Twoje odpowiedzi, "
         "zanim cokolwiek się wydarzy. Nie zmienia to Twojego miejsca na liście oczekujących.",
-        "rejected_extra": "W ciągu ostatnich {days} dni wysłano już dodatkowe zgłoszenie, więc nie mogliśmy "
-        "przyjąć tego. Jeśli się martwisz, skontaktuj się ze swoją przychodnią (GP).",
-        "no_action": "Dziękujemy, Twoje odpowiedzi zostały zapisane. Następne zgłoszenie około {next}.",
+        sc.MONITOR: "Dziękujemy. Niektóre odpowiedzi sugerują, że coś może się zmieniać, więc będziemy uważniej "
+        "śledzić Twoje zgłoszenia. Nie zmienia to Twojego miejsca na liście oczekujących. Następne zgłoszenie około {next}.",
+        sc.STABLE: "Dziękujemy, Twoje odpowiedzi zostały zapisane. Następne zgłoszenie około {next}.",
         "safety": "Jeśli objawy nagle znacznie się pogorszą, skontaktuj się z przychodnią (GP). "
         "W nagłym wypadku zadzwoń pod 999.",
-        "sms_intro": "WaitWatch NI: Dzień dobry, czas na zgłoszenie dotyczące listy oczekujących (biodro/kolano). "
-        "Jest 12 krótkich pytań. Odpowiedz cyfrą: 4 = Wcale, 3 = Trochę, 2 = Umiarkowanie, 1 = Bardzo, "
-        "0 = Nie jestem w stanie. Wyślij STOP, aby zrezygnować.",
-        "sms_question": "P{n}/12: W ostatnim tygodniu, jak bardzo problem ze stawem utrudniał Ci: {text}?",
-        "sms_invalid": "Przepraszamy, odpowiedz jedną cyfrą od 0 do 4.",
+        "sms_intro": "WaitWatch NI: Dzień dobry, czas na zgłoszenie dotyczące listy oczekujących. Odpowiedz cyfrą "
+        "lub literą podaną przy każdym pytaniu. Wyślij STOP, aby zrezygnować.",
+        "sms_yes_no": "Odpowiedz T (tak) lub N (nie).",
+        "sms_range": "Odpowiedz liczbą od {lo} do {hi}.",
+        "sms_invalid": "Przepraszamy, nie rozumiemy. {hint}",
         "sms_stop": "Zrezygnowano z SMS-ów WaitWatch NI. Pozostajesz na liście oczekujących jak dotąd.",
-        "sms_placeholder": "Wpisz odpowiedź (0–4)",
+        "sms_placeholder": "Wpisz odpowiedź",
         "sms_restart": "Zacznij rozmowę od nowa",
     },
 }

@@ -137,3 +137,69 @@ simulation:
     n_patients: 5000                      # smaller, so the grid runs in a few seconds
     deterioration_multipliers: [0.5, 0.75, 1.0, 1.5, 2.0]
     response_multipliers: [0.5, 0.75, 1.0, 1.25]
+
+# =============================================================================
+# v2 scoring engine (waitwatch/scoring.py). Question bank: config/questionnaire.yaml.
+# Domain weights, SDs and reliabilities live in questionnaire.yaml next to
+# the questions they describe. Everything below is ASSUMPTION — unsourced
+# unless it says otherwise.
+#
+# The red-flag override is NOT configurable: any red flag "yes" always gives
+# URGENT_SELF_REFER, whatever is written here.
+# =============================================================================
+scoring:
+  # Reliable change index cut-off. 1.96 is the conventional 95% threshold
+  # (Jacobson & Truax, 1991). The SDs and reliabilities it uses are PLACEHOLDERS.
+  rci_threshold: 1.96
+
+  slope:
+    min_checkins: 3        # fewer than this: no trend (None)
+    max_checkins: 5        # use at most the last 5 check-ins
+    per_weeks: 4           # report slope as composite points per 4 weeks
+
+  deterioration_index:
+    # How the 0–100 deterioration index is built. Weights must sum to 1.
+    weights:
+      reliable_change: 0.40    # how many domains have reliably worsened since baseline
+      slope: 0.25              # how fast the composite score is rising
+      functional_impact: 0.20  # current daily_activity + work_caring
+      more_medication: 0.15    # needing more medication since last check-in
+    reliable_change_domains_for_max: 2   # this many reliably worse domains = full marks
+    slope_for_max: 10                    # +10 composite points per 4 weeks = full marks
+
+  thresholds:
+    flag_index: 50          # deterioration index at or above this -> FLAG_FOR_REVIEW
+    monitor_index: 25       # at or above this (but below flag_index) -> MONITOR
+    severe_composite: 80    # composite score at or above this -> FLAG_FOR_REVIEW regardless
+    monitor_slope: 3        # worsening this fast (points per 4 weeks) -> at least MONITOR
+
+  consistency:
+    implausible_jump: 35              # composite change between consecutive check-ins -> HUMAN_CHECK
+    pair_gap: 0.75                    # related items this far apart (0–1 scale) are inconsistent
+    global_contradiction_points: 20   # "better" but composite up 20+, or "worse" but down 20+
+    min_inconsistent: 2               # this many inconsistencies -> HUMAN_CHECK
+
+# Synthetic multi-specialty sample (waitwatch/synthetic.py: generate_multispecialty_dataset).
+synthetic_v2:
+  seed: 2027
+  n_patients: 600
+  checkin_interval_weeks: 6       # ASSUMPTION — unsourced
+  nisra_dir: data/raw             # NISRA outpatient Excel file(s) go here (not committed)
+  sex_female_share: 0.5           # PLACEHOLDER (gynaecology patients are always female)
+  # Share of patients following each pattern. PLACEHOLDER. Must sum to 1.
+  archetypes:
+    stable: 0.55            # wobble around baseline
+    slow_worsening: 0.25    # gradual decline
+    sharp: 0.10             # stable, then a sharp decline
+    noisy: 0.05             # answers partly at random (inconsistent)
+    exaggerator: 0.05       # now and then answers everything at the worst level
+  baseline_severity: {mean: 0.40, sd: 0.13}   # PLACEHOLDER, 0–1 latent severity
+  slow_worsening_per_week: 0.004              # PLACEHOLDER
+  sharp_worsening_per_week: 0.02              # PLACEHOLDER
+  item_noise_sd: 0.08                         # PLACEHOLDER
+  red_flag_patient_share: 0.02                # PLACEHOLDER, ~2% of patients report a red flag once
+  exaggeration_prob_per_checkin: 0.25         # PLACEHOLDER, for exaggerators only
+  gp_review:                                  # PLACEHOLDER synthetic GP decisions
+    completed_prob: 0.70
+    confirm_prob_if_truly_worsening: 0.80
+    confirm_prob_if_not: 0.20

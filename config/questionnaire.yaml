@@ -1,0 +1,502 @@
+# =============================================================================
+# WaitWatch NI question bank (v2, multi-specialty).
+#
+# ALL DATA IN THIS PROJECT IS SYNTHETIC. These questions are PLACEHOLDERS
+# written by the team. They are MODELLED ON published instruments (see
+# docs/questionnaire_design.md) but use our own wording, are NOT validated,
+# and must not be presented as the Oxford Hip/Knee Score, SNOT-22, VFQ-25,
+# PHQ-2 or any other licensed instrument.
+#
+# The Polish (pl) text is a first draft: have a native speaker check it.
+#
+# ADDING A SPECIALTY needs YAML only, no code:
+#   1. add a block under `specialty_modules:` (label, items, nisra_names,
+#      fallback_share, consistency_pairs)
+#   2. add its red flags under `red_flags.by_specialty:` (an empty list is allowed)
+#   3. run `pytest`; tests/test_question_bank.py validates the whole file.
+#
+# Item fields:
+#   id         unique across the whole bank, letters/digits/underscores
+#   text       {en, pl}
+#   type       scale | choice | yes_no
+#   min, max   whole numbers; yes_no is always 0 (no) to 1 (yes)
+#   direction  higher_is_worse | higher_is_better
+#   domain     a key of `domains:` below
+#   labels     (scale, optional) one {en, pl} per value from min to max
+#   anchors    (scale, optional) {min: {en, pl}, max: {en, pl}} for long scales
+#   options    (choice) list of {value, en, pl}
+# =============================================================================
+
+version: 2
+
+# --- Shared answer scales (YAML anchors, referenced below with *name) --------
+x-scales:
+  difficulty_1_5: &difficulty_1_5
+    - {en: "No difficulty", pl: "Bez trudności"}
+    - {en: "A little difficulty", pl: "Niewielka trudność"}
+    - {en: "Moderate difficulty", pl: "Umiarkowana trudność"}
+    - {en: "A lot of difficulty", pl: "Duża trudność"}
+    - {en: "Unable to do it", pl: "Nie jestem w stanie"}
+  frequency_1_5: &frequency_1_5
+    - {en: "Never", pl: "Nigdy"}
+    - {en: "Rarely", pl: "Rzadko"}
+    - {en: "Sometimes", pl: "Czasami"}
+    - {en: "Often", pl: "Często"}
+    - {en: "All the time", pl: "Cały czas"}
+  amount_1_5: &amount_1_5
+    - {en: "Not at all", pl: "Wcale"}
+    - {en: "A little", pl: "Trochę"}
+    - {en: "Moderately", pl: "Umiarkowanie"}
+    - {en: "A lot", pl: "Bardzo"}
+    - {en: "Extremely", pl: "Skrajnie"}
+  severity_1_5: &severity_1_5
+    - {en: "None", pl: "Brak"}
+    - {en: "Mild", pl: "Łagodny"}
+    - {en: "Moderate", pl: "Umiarkowany"}
+    - {en: "Severe", pl: "Silny"}
+    - {en: "Very severe", pl: "Bardzo silny"}
+  severity_0_5: &severity_0_5
+    - {en: "No problem", pl: "Brak problemu"}
+    - {en: "Very mild", pl: "Bardzo łagodny"}
+    - {en: "Mild", pl: "Łagodny"}
+    - {en: "Moderate", pl: "Umiarkowany"}
+    - {en: "Severe", pl: "Poważny"}
+    - {en: "As bad as it can be", pl: "Najgorszy możliwy"}
+  phq_0_3: &phq_0_3
+    - {en: "Not at all", pl: "Wcale"}
+    - {en: "Several days", pl: "Kilka dni"}
+    - {en: "More than half the days", pl: "Więcej niż połowę dni"}
+    - {en: "Nearly every day", pl: "Prawie codziennie"}
+
+# --- Domains -----------------------------------------------------------------
+# Each domain is scored 0–100 (higher = worse) by waitwatch/scoring.py.
+# weight              share of the composite score; all weights must sum to 1.
+# sd, test_retest_r   PLACEHOLDER spread and test–retest reliability on the
+#                     0–100 scale, used for the reliable change index (RCI).
+#                     TODO: replace with sourced figures from the instruments.
+# reliable_change     false for single yes/no-style domains, where an RCI
+#                     is not meaningful (they feed the deterioration index directly).
+domains:
+  pain:       {label: {en: "Pain", pl: "Ból"}, weight: 0.25, sd: 20, test_retest_r: 0.80, reliable_change: true}
+  function:   {label: {en: "Daily function", pl: "Codzienne funkcjonowanie"}, weight: 0.25, sd: 22, test_retest_r: 0.85, reliable_change: true}
+  sleep:      {label: {en: "Sleep", pl: "Sen"}, weight: 0.10, sd: 25, test_retest_r: 0.75, reliable_change: true}
+  mood:       {label: {en: "Mood", pl: "Nastrój"}, weight: 0.10, sd: 25, test_retest_r: 0.80, reliable_change: true}
+  specialty:  {label: {en: "Condition-specific symptoms", pl: "Objawy choroby"}, weight: 0.20, sd: 20, test_retest_r: 0.85, reliable_change: true}
+  global:     {label: {en: "Overall change", pl: "Ogólna zmiana"}, weight: 0.05, sd: 35, test_retest_r: 0.60, reliable_change: false}
+  medication: {label: {en: "Medication use", pl: "Przyjmowanie leków"}, weight: 0.05, sd: 40, test_retest_r: 0.60, reliable_change: false}
+
+# --- Core module: every patient ---------------------------------------------
+core_module:
+  items:
+    - id: pain_avg
+      text:
+        en: "Over the past week, what has your pain been like on average?"
+        pl: "Jak średnio oceniasz swój ból w ostatnim tygodniu?"
+      type: scale
+      min: 0
+      max: 10
+      direction: higher_is_worse
+      domain: pain
+      anchors:
+        min: {en: "No pain", pl: "Brak bólu"}
+        max: {en: "Worst pain imaginable", pl: "Najgorszy ból, jaki można sobie wyobrazić"}
+
+    - id: daily_activity
+      text:
+        en: "Over the past week, how much has your condition limited your usual daily activities?"
+        pl: "W ostatnim tygodniu, w jakim stopniu Twój stan ograniczał Twoje codzienne czynności?"
+      type: scale
+      min: 1
+      max: 5
+      direction: higher_is_worse
+      domain: function
+      labels: *amount_1_5
+
+    - id: sleep_disruption
+      text:
+        en: "Over the past week, how much has your condition disturbed your sleep?"
+        pl: "W ostatnim tygodniu, jak bardzo Twój stan zakłócał Twój sen?"
+      type: scale
+      min: 1
+      max: 5
+      direction: higher_is_worse
+      domain: sleep
+      labels: *amount_1_5
+
+    - id: mood_low
+      text:
+        en: "Over the last 2 weeks, how often have you felt down, low or hopeless?"
+        pl: "W ciągu ostatnich 2 tygodni, jak często czułeś(-aś) się przygnębiony(-a) lub bez nadziei?"
+      type: scale
+      min: 0
+      max: 3
+      direction: higher_is_worse
+      domain: mood
+      labels: *phq_0_3
+
+    - id: mood_interest
+      text:
+        en: "Over the last 2 weeks, how often have you had little interest or pleasure in doing things?"
+        pl: "W ciągu ostatnich 2 tygodni, jak często miałeś(-aś) mało zainteresowania lub przyjemności z robienia różnych rzeczy?"
+      type: scale
+      min: 0
+      max: 3
+      direction: higher_is_worse
+      domain: mood
+      labels: *phq_0_3
+
+    - id: work_caring
+      text:
+        en: "Over the past week, how much has your condition affected your ability to work, study or care for others?"
+        pl: "W ostatnim tygodniu, jak bardzo Twój stan wpływał na Twoją zdolność do pracy, nauki lub opieki nad innymi?"
+      type: scale
+      min: 1
+      max: 5
+      direction: higher_is_worse
+      domain: function
+      labels: *amount_1_5
+
+    - id: global_change
+      text:
+        en: "Compared with your last check-in, is your condition better, about the same, or worse?"
+        pl: "W porównaniu z poprzednim zgłoszeniem, czy Twój stan jest lepszy, mniej więcej taki sam, czy gorszy?"
+      type: choice
+      min: 0
+      max: 2
+      direction: higher_is_worse
+      domain: global
+      options:
+        - {value: 0, en: "Better", pl: "Lepszy"}
+        - {value: 1, en: "About the same", pl: "Mniej więcej taki sam"}
+        - {value: 2, en: "Worse", pl: "Gorszy"}
+
+    - id: more_medication
+      text:
+        en: "Since your last check-in, have you needed more medication or pain relief for this condition?"
+        pl: "Czy od poprzedniego zgłoszenia potrzebowałeś(-aś) więcej leków lub środków przeciwbólowych z powodu tego schorzenia?"
+      type: yes_no
+      min: 0
+      max: 1
+      direction: higher_is_worse
+      domain: medication
+
+  # Items that ask about closely related things. Answers far apart on the
+  # 0–1 normalised scale count as an inconsistency (see settings.yaml: scoring.consistency).
+  consistency_pairs:
+    - [mood_low, mood_interest]
+    - [daily_activity, work_caring]
+
+# --- Specialty modules: one per specialty, 3–5 items each --------------------
+# nisra_names     specialty names to look for in the NISRA outpatient Excel file
+#                 (case-insensitive; used to set the synthetic specialty mix)
+# fallback_share  PLACEHOLDER share of patients if the NISRA file is missing.
+#                 TODO: replace with sourced figure.
+specialty_modules:
+  orthopaedics:
+    label: {en: "Orthopaedics (hip, knee, back)", pl: "Ortopedia (biodro, kolano, plecy)"}
+    modelled_on: "Oxford Hip Score / Oxford Knee Score (concepts only; wording is our own)"
+    nisra_names: ["Trauma & Orthopaedics", "Trauma and Orthopaedics", "Trauma & Orthopaedic Surgery", "Orthopaedics"]
+    fallback_share: 0.20
+    items:
+      - id: walking_distance
+        text:
+          en: "How long can you walk before pain from your hip, knee or back becomes severe?"
+          pl: "Jak długo możesz chodzić, zanim ból biodra, kolana lub pleców stanie się silny?"
+        type: scale
+        min: 1
+        max: 5
+        direction: higher_is_worse
+        domain: specialty
+        labels:
+          - {en: "More than 30 minutes", pl: "Ponad 30 minut"}
+          - {en: "16 to 30 minutes", pl: "16–30 minut"}
+          - {en: "5 to 15 minutes", pl: "5–15 minut"}
+          - {en: "Around the house only", pl: "Tylko po domu"}
+          - {en: "Not at all", pl: "Wcale"}
+      - id: stairs
+        text:
+          en: "How much difficulty do you have going up or down a flight of stairs?"
+          pl: "Jak dużą trudność sprawia Ci wchodzenie lub schodzenie po schodach?"
+        type: scale
+        min: 1
+        max: 5
+        direction: higher_is_worse
+        domain: specialty
+        labels: *difficulty_1_5
+      - id: night_pain
+        text:
+          en: "How often does pain from the joint wake you at night?"
+          pl: "Jak często ból stawu budzi Cię w nocy?"
+        type: scale
+        min: 1
+        max: 5
+        direction: higher_is_worse
+        domain: specialty
+        labels: *frequency_1_5
+      - id: limping
+        text:
+          en: "How often do you limp when walking?"
+          pl: "Jak często utykasz podczas chodzenia?"
+        type: scale
+        min: 1
+        max: 5
+        direction: higher_is_worse
+        domain: specialty
+        labels: *frequency_1_5
+      - id: socks_shoes
+        text:
+          en: "How much difficulty do you have putting on socks, stockings or shoes?"
+          pl: "Jak dużą trudność sprawia Ci zakładanie skarpet, pończoch lub butów?"
+        type: scale
+        min: 1
+        max: 5
+        direction: higher_is_worse
+        domain: specialty
+        labels: *difficulty_1_5
+    consistency_pairs:
+      - [walking_distance, stairs]
+
+  ent:
+    label: {en: "Ear, nose and throat (ENT)", pl: "Laryngologia (ucho, nos, gardło)"}
+    modelled_on: "SNOT-22 (concepts only; wording is our own)"
+    nisra_names: ["ENT", "Ear, Nose & Throat", "Ear Nose and Throat", "Otolaryngology"]
+    fallback_share: 0.20
+    items:
+      - id: nasal_blockage
+        text:
+          en: "Over the past 2 weeks, how bad has a blocked or stuffy nose been?"
+          pl: "W ciągu ostatnich 2 tygodni, jak dokuczliwy był zatkany nos?"
+        type: scale
+        min: 0
+        max: 5
+        direction: higher_is_worse
+        domain: specialty
+        labels: *severity_0_5
+      - id: facial_pressure
+        text:
+          en: "Over the past 2 weeks, how bad has facial pain or pressure been?"
+          pl: "W ciągu ostatnich 2 tygodni, jak dokuczliwy był ból lub ucisk w okolicy twarzy?"
+        type: scale
+        min: 0
+        max: 5
+        direction: higher_is_worse
+        domain: specialty
+        labels: *severity_0_5
+      - id: smell_taste
+        text:
+          en: "Over the past 2 weeks, how bad has loss of smell or taste been?"
+          pl: "W ciągu ostatnich 2 tygodni, jak dokuczliwa była utrata węchu lub smaku?"
+        type: scale
+        min: 0
+        max: 5
+        direction: higher_is_worse
+        domain: specialty
+        labels: *severity_0_5
+      - id: ear_fullness
+        text:
+          en: "Over the past 2 weeks, how bad has a feeling of fullness or blockage in your ears been?"
+          pl: "W ciągu ostatnich 2 tygodni, jak dokuczliwe było uczucie pełności lub zatkania w uszach?"
+        type: scale
+        min: 0
+        max: 5
+        direction: higher_is_worse
+        domain: specialty
+        labels: *severity_0_5
+    consistency_pairs: []
+
+  ophthalmology:
+    label: {en: "Ophthalmology (eyes)", pl: "Okulistyka (oczy)"}
+    modelled_on: "NEI VFQ-25 (concepts only; wording is our own)"
+    nisra_names: ["Ophthalmology"]
+    fallback_share: 0.20
+    items:
+      - id: reading
+        text:
+          en: "Because of your eyesight, how much difficulty do you have reading ordinary print in newspapers or on labels?"
+          pl: "Z powodu wzroku, jak dużą trudność sprawia Ci czytanie zwykłego druku w gazetach lub na etykietach?"
+        type: scale
+        min: 1
+        max: 5
+        direction: higher_is_worse
+        domain: specialty
+        labels: *difficulty_1_5
+      - id: faces
+        text:
+          en: "Because of your eyesight, how much difficulty do you have recognising people you know from across a room?"
+          pl: "Z powodu wzroku, jak dużą trudność sprawia Ci rozpoznawanie znajomych osób z drugiego końca pokoju?"
+        type: scale
+        min: 1
+        max: 5
+        direction: higher_is_worse
+        domain: specialty
+        labels: *difficulty_1_5
+      - id: steps_dim_light
+        text:
+          en: "Because of your eyesight, how much difficulty do you have going down steps, stairs or kerbs in dim light or at night?"
+          pl: "Z powodu wzroku, jak dużą trudność sprawia Ci schodzenie po stopniach, schodach lub krawężnikach przy słabym świetle lub w nocy?"
+        type: scale
+        min: 1
+        max: 5
+        direction: higher_is_worse
+        domain: specialty
+        labels: *difficulty_1_5
+      - id: glare
+        text:
+          en: "Because of your eyesight, how much difficulty do you have seeing in bright light or with oncoming headlights?"
+          pl: "Z powodu wzroku, jak dużą trudność sprawia Ci widzenie w jasnym świetle lub przy światłach nadjeżdżających samochodów?"
+        type: scale
+        min: 1
+        max: 5
+        direction: higher_is_worse
+        domain: specialty
+        labels: *difficulty_1_5
+    consistency_pairs: []
+
+  gynaecology:
+    label: {en: "Gynaecology", pl: "Ginekologia"}
+    modelled_on: "Menorrhagia impact / heavy menstrual bleeding questionnaires (concepts only; wording is our own)"
+    nisra_names: ["Gynaecology", "Obstetrics & Gynaecology", "Obstetrics and Gynaecology"]
+    fallback_share: 0.20
+    items:
+      - id: bleeding_heaviness
+        text:
+          en: "During your last period, how heavy was your bleeding?"
+          pl: "Jak obfite było krwawienie podczas ostatniej miesiączki?"
+        type: scale
+        min: 1
+        max: 5
+        direction: higher_is_worse
+        domain: specialty
+        labels:
+          - {en: "Light", pl: "Skąpe"}
+          - {en: "Normal for me", pl: "Normalne dla mnie"}
+          - {en: "Heavy", pl: "Obfite"}
+          - {en: "Very heavy", pl: "Bardzo obfite"}
+          - {en: "Extremely heavy", pl: "Wyjątkowo obfite"}
+      - id: flooding
+        text:
+          en: "How often do you have flooding, or leaking through pads or tampons?"
+          pl: "Jak często dochodzi do przeciekania mimo stosowania podpasek lub tamponów?"
+        type: scale
+        min: 1
+        max: 5
+        direction: higher_is_worse
+        domain: specialty
+        labels: *frequency_1_5
+      - id: pelvic_pain
+        text:
+          en: "Over the past month, how bad has pelvic or period pain been?"
+          pl: "Jak silny był ból miednicy lub ból miesiączkowy w ostatnim miesiącu?"
+        type: scale
+        min: 1
+        max: 5
+        direction: higher_is_worse
+        domain: specialty
+        labels: *severity_1_5
+      - id: activities_missed
+        text:
+          en: "How often have your periods or pelvic symptoms stopped you doing your usual activities?"
+          pl: "Jak często miesiączki lub dolegliwości w obrębie miednicy uniemożliwiały Ci zwykłe czynności?"
+        type: scale
+        min: 1
+        max: 5
+        direction: higher_is_worse
+        domain: specialty
+        labels: *frequency_1_5
+    consistency_pairs:
+      - [bleeding_heaviness, flooding]
+
+  gastroenterology:
+    label: {en: "Gastroenterology (stomach and bowel)", pl: "Gastroenterologia (żołądek i jelita)"}
+    modelled_on: "IBS-SSS / GSRS symptom scales (concepts only; wording is our own)"
+    nisra_names: ["Gastroenterology"]
+    fallback_share: 0.20
+    items:
+      - id: abdominal_pain
+        text:
+          en: "Over the past 2 weeks, how severe has your tummy (abdominal) pain been?"
+          pl: "W ciągu ostatnich 2 tygodni, jak silny był ból brzucha?"
+        type: scale
+        min: 1
+        max: 5
+        direction: higher_is_worse
+        domain: specialty
+        labels: *severity_1_5
+      - id: bowel_urgency
+        text:
+          en: "Over the past 2 weeks, how often have you had to rush to the toilet?"
+          pl: "W ciągu ostatnich 2 tygodni, jak często musiałeś(-aś) pilnie biec do toalety?"
+        type: scale
+        min: 1
+        max: 5
+        direction: higher_is_worse
+        domain: specialty
+        labels: *frequency_1_5
+      - id: bloating
+        text:
+          en: "Over the past 2 weeks, how much has bloating or swelling of your tummy bothered you?"
+          pl: "W ciągu ostatnich 2 tygodni, jak bardzo dokuczały Ci wzdęcia lub powiększenie brzucha?"
+        type: scale
+        min: 1
+        max: 5
+        direction: higher_is_worse
+        domain: specialty
+        labels: *amount_1_5
+      - id: eating_reduced
+        text:
+          en: "Over the past 2 weeks, how much have your symptoms reduced how much you can eat?"
+          pl: "W ciągu ostatnich 2 tygodni, w jakim stopniu objawy ograniczyły ilość jedzenia, którą możesz zjeść?"
+        type: scale
+        min: 1
+        max: 5
+        direction: higher_is_worse
+        domain: specialty
+        labels: *amount_1_5
+    consistency_pairs: []
+
+# --- Red flags ---------------------------------------------------------------
+# EXAMPLES — REQUIRES CLINICAL SIGN-OFF.
+# These are illustrative only. A clinician must review and approve every red
+# flag question (and add missing ones) before any real use.
+#
+# Any "yes" means the patient is told at once: "Contact your GP today or call
+# 999 / go to ED if severe." All other scoring is skipped. This override is
+# hard-coded in waitwatch/scoring.py and no config value can turn it off.
+red_flags:
+  sign_off: "EXAMPLES — REQUIRES CLINICAL SIGN-OFF"
+  by_specialty:
+    orthopaedics:
+      - id: rf_leg_weakness_back_pain
+        text:
+          en: "Do you have NEW weakness, numbness or tingling in your legs together with back pain?"
+          pl: "Czy masz NOWE osłabienie, drętwienie lub mrowienie nóg razem z bólem pleców?"
+        label: {en: "new leg weakness or numbness with back pain", pl: "nowe osłabienie lub drętwienie nóg z bólem pleców"}
+    ent:
+      - id: rf_neck_lump
+        text:
+          en: "Have you noticed a new lump in your neck, or a lump that is getting bigger?"
+          pl: "Czy zauważyłeś(-aś) nowy guzek na szyi lub guzek, który się powiększa?"
+        label: {en: "new or growing neck lump", pl: "nowy lub powiększający się guzek na szyi"}
+    ophthalmology:
+      - id: rf_sudden_vision_loss
+        text:
+          en: "Have you had any sudden loss of vision, in one or both eyes?"
+          pl: "Czy wystąpiła nagła utrata wzroku w jednym lub obu oczach?"
+        label: {en: "sudden vision loss", pl: "nagła utrata wzroku"}
+    gynaecology:
+      - id: rf_postmenopausal_bleeding
+        text:
+          en: "If you have been through the menopause, have you had any vaginal bleeding?"
+          pl: "Jeśli jesteś po menopauzie, czy wystąpiło jakiekolwiek krwawienie z pochwy?"
+        label: {en: "postmenopausal bleeding", pl: "krwawienie po menopauzie"}
+    gastroenterology:
+      - id: rf_weight_loss
+        text:
+          en: "Have you lost weight without trying?"
+          pl: "Czy schudłeś(-aś) bez starania się?"
+        label: {en: "unexplained weight loss", pl: "niezamierzona utrata masy ciała"}
+      - id: rf_blood_in_stool
+        text:
+          en: "Have you noticed blood in your stool (poo)?"
+          pl: "Czy zauważyłeś(-aś) krew w stolcu?"
+        label: {en: "blood in stool", pl: "krew w stolcu"}

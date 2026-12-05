@@ -1,4 +1,6 @@
-# How WaitWatch NI flags a patient
+# How WaitWatch NI flags a patient (v1 rules)
+
+> **Note:** these are the original rules for the single 12-item, 0–48 questionnaire. The Patient, GP and Equity pages now use the v2 multi-specialty scoring engine, explained in [`scoring_algorithm.md`](scoring_algorithm.md). These v1 rules still drive the **Simulation** page.
 
 This is the plain-English explanation of every rule, for the pitch Q&A. The code is in `waitwatch/flagging.py`, every number is in `config/settings.yaml`, and each rule has unit tests in `tests/test_flagging.py`.
 
