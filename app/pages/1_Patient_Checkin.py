@@ -162,3 +162,5 @@ if st.button("Reset demo (forget everything submitted in this session)"):
     for k in [k for k in st.session_state if str(k).startswith("sms_")]:
         del st.session_state[k]
     st.rerun()
+
+common.page_footer()

@@ -23,6 +23,8 @@ import pandas as pd  # noqa: E402
 import plotly.graph_objects as go  # noqa: E402
 import streamlit as st  # noqa: E402
 
+import govstyle  # noqa: E402
+
 from waitwatch import flagging as fl  # noqa: E402
 from waitwatch import health_check as hc  # noqa: E402
 from waitwatch import questionnaire as q  # noqa: E402
@@ -32,18 +34,18 @@ from waitwatch.synthetic import generate_dataset, run_flagging  # noqa: E402
 SYNTHETIC_LABEL = "Synthetic data — illustrative only"
 
 # Restrained palette used on every page
-COLOR_ON = "#1d4ed8"  # check-ins ON / primary
-COLOR_OFF = "#94a3b8"  # check-ins OFF / secondary
+COLOR_ON = "#1d70b8"  # check-ins ON / primary
+COLOR_OFF = "#b1b4b6"  # check-ins OFF / secondary
 OUTCOME_COLORS = {
-    fl.FLAG: "#dc2626",
-    fl.HUMAN_REVIEW: "#d97706",
-    fl.NO_ACTION: "#1d4ed8",
-    "baseline": "#0f172a",
+    fl.FLAG: "#d4351c",
+    fl.HUMAN_REVIEW: "#f47738",
+    fl.NO_ACTION: "#1d70b8",
+    "baseline": "#0b0c0c",
 }
 STATUS_COLORS = {
-    fl.REVIEW_PENDING: "#94a3b8",
-    fl.REVIEW_CONFIRMED: "#dc2626",
-    fl.REVIEW_NOT_CONFIRMED: "#1d4ed8",
+    fl.REVIEW_PENDING: "#b1b4b6",
+    fl.REVIEW_CONFIRMED: "#d4351c",
+    fl.REVIEW_NOT_CONFIRMED: "#1d70b8",
 }
 
 
@@ -57,19 +59,23 @@ def rules() -> fl.FlagRules:
     return fl.FlagRules.from_settings(settings())
 
 
-SYNTHETIC_NOTICE = (
-    "**Prototype. All data is synthetic.** No real patient data is used or requested. "
-    "Thresholds and population figures are placeholders."
-)
+def page_header(title: str, subtitle: str | None = None, notice: str | None = None) -> None:
+    """Set the page title and show the service header and prototype banner that every page carries.
 
-
-def page_header(title: str, subtitle: str | None = None, notice: str = SYNTHETIC_NOTICE) -> None:
-    """Set the page title and show the prototype banner that every page carries."""
-    st.set_page_config(page_title=f"{title} · WaitWatch NI", page_icon="🩺", layout="wide")
+    `notice` adds a page-specific information box under the title (used by the health-check pages).
+    """
+    st.set_page_config(page_title=f"{title} · WaitWatch NI (prototype)", page_icon="🩺", layout="wide")
+    govstyle.header()
     st.title(title)
     if subtitle:
-        st.caption(subtitle)
-    st.info(notice, icon="ℹ️")
+        st.html(f'<p class="gov-lead">{subtitle}</p>')
+    if notice:
+        st.info(notice)
+
+
+def page_footer() -> None:
+    """Show the footer (urgent-help numbers and prototype notices). Call at the end of every page."""
+    govstyle.footer()
 
 
 def label_chart(fig: go.Figure, title: str | None = None) -> go.Figure:
@@ -188,8 +194,9 @@ def current_data() -> dict[str, pd.DataFrame]:
 # ---------------------------------------------------------------------------
 
 HEALTH_NOTICE = (
-    "**Prototype, not medical advice.** Your answers stay in this browser tab: they aren't saved or sent "
-    "anywhere, and they're gone when you close it. Please don't enter your name or anything that identifies you."
+    "**Prototype, not medical advice.** In this prototype, use the example answers or made-up details rather than "
+    "your own. Answers stay in this browser tab: they aren't saved or sent anywhere, and they're gone when you "
+    "close it."
 )
 BAND_STYLE = {"mild": st.success, "moderate": st.info, "significant": st.warning, "severe": st.error}
 BAND_COLOR = {"mild": "green", "moderate": "blue", "significant": "orange", "severe": "red"}

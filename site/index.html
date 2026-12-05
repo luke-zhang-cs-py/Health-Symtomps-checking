@@ -3,29 +3,29 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
-  <title>WaitWatch NI · live demo</title>
+  <title>WaitWatch NI · prototype health service</title>
   <meta name="description" content="WaitWatch NI hackathon prototype running entirely in your browser. Not medical advice." />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@stlite/browser@1.13.0/build/stlite.css" />
   <style>
-    html, body { margin: 0; height: 100%; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+    html, body { margin: 0; height: 100%; font-family: Arial, "Helvetica Neue", Helvetica, sans-serif; color: #0b0c0c; }
     body { display: flex; flex-direction: column; }
     /* Streamlit positions its app absolutely; this keeps it below the banner. */
     #root { position: relative; flex: 1 1 auto; min-height: 0; }
     #banner {
       flex: 0 0 auto;
-      background: #fef3c7; color: #78350f; border-bottom: 1px solid #fcd34d;
+      background: #0b2a4a; color: #fff; border-bottom: 5px solid #1d70b8;
       font-size: 14px; line-height: 1.4; padding: 6px 12px; text-align: center;
     }
-    #banner a { color: inherit; }
+    #banner a { color: #fff !important; }  /* beats the app's blue link colour */
     #loading { max-width: 560px; margin: 15vh auto 0; padding: 0 24px; color: #334155; text-align: center; }
-    #loading h1 { font-size: 22px; margin: 0 0 8px; color: #0f172a; }
+    #loading h1 { font-size: 28px; margin: 0 0 8px; color: #0b0c0c; }
     #loading p { margin: 6px 0; }
-    #loading .err { color: #b91c1c; }
+    #loading .err { color: #d4351c; }
   </style>
 </head>
 <body>
   <div id="banner">
-    Hackathon prototype · <strong>not medical advice</strong> · runs entirely in your browser, nothing is sent anywhere ·
+    Prototype, <strong>not an official government service</strong> · not medical advice · runs entirely in your browser, nothing is sent anywhere ·
     <a href="https://github.com/luke-zhang-cs-py/Health-Symtomps-checking">source on GitHub</a>
   </div>
   <div id="root">
@@ -56,7 +56,16 @@
           entrypoint: manifest.entrypoint,
           requirements: manifest.requirements,
           files,
-          streamlitConfig: { "client.toolbarMode": "viewer" },
+          // Same theme as .streamlit/config.toml (stlite doesn't read that file).
+          streamlitConfig: {
+            "client.toolbarMode": "viewer",
+            "theme.base": "light",
+            "theme.primaryColor": "#1d70b8",
+            "theme.backgroundColor": "#ffffff",
+            "theme.secondaryBackgroundColor": "#f3f2f1",
+            "theme.textColor": "#0b0c0c",
+            "theme.font": "sans serif",
+          },
         },
         root,
       );

@@ -66,8 +66,9 @@ Anything you submit lives only in your browser session. Use "Reset demo" on the 
 ```
 app/
   Home.py                    entry point: top navigation with "For patients" and "For GPs" tabs
-  overview.py                landing page + pitch story
+  overview.py                start page: both patient services and the GP tools
   common.py                  shared page helpers (data, chart labels, EN/PL text, health-check report)
+  govstyle.py                public-sector look: header, phase banner, footer, CSS
   pages/0_Health_Check.py    health-check survey + report (patients)
   pages/5_Health_Check_Reports.py  every health-check report, most severe first (GPs)
   pages/1_Patient_Checkin.py web form + simulated SMS, EN/PL
@@ -100,6 +101,7 @@ data/                        generated files (gitignored except data/sample/)
 - **Placeholder questionnaire.** It is *not* the Oxford Hip/Knee Score (licensed). To swap it, follow the steps at the top of `waitwatch/questionnaire.py`.
 - **No LLM.** If one is ever added, it may only rewrite or translate the GP summary, behind a toggle, labelled "AI-generated — check before use".
 - **Every chart is labelled** "Synthetic data — illustrative only".
+- **Looks like a public health service, says it isn't one.** `app/govstyle.py` gives every page a UK public-sector style (service header, prototype phase banner, green start button, footer with 999 and Lifeline numbers). It uses no real government logo, crest or typeface, and every page states that this is not an official government or HSC service.
 
 ## Team workflow
 

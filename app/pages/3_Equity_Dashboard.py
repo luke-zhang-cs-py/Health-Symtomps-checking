@@ -88,7 +88,7 @@ with c1:
     st.plotly_chart(common.label_chart(fig, "Flag rate by quintile"), width="stretch")
 with c2:
     fig = go.Figure(
-        go.Bar(x=table["Quintile"], y=table["Confirmation rate (%)"], marker_color="#dc2626",
+        go.Bar(x=table["Quintile"], y=table["Confirmation rate (%)"], marker_color="#d4351c",
                text=table["Confirmation rate (%)"].round(0), textposition="outside")
     )
     fig.update_layout(xaxis=quintile_axis, yaxis_title="Confirmed ÷ all flags (%)", yaxis_range=[0, 100])
@@ -108,7 +108,7 @@ with c4:
     fig = px.bar(
         mix, x="deprivation_quintile", y="share", color="channel",
         category_orders={"channel": ["web", "sms", "phone", "pharmacy"]},
-        color_discrete_sequence=["#1d4ed8", "#60a5fa", "#f59e0b", "#94a3b8"],
+        color_discrete_sequence=["#1d70b8", "#5694ca", "#f47738", "#b1b4b6"],
         labels={"share": "Share of patients (%)", "deprivation_quintile": "", "channel": "Channel"},
     )
     fig.update_layout(xaxis=quintile_axis)
@@ -121,3 +121,5 @@ st.caption(
     "PLACEHOLDERS in config/settings.yaml. The differences between quintiles here come from those made-up "
     "inputs and say nothing about Northern Ireland."
 )
+
+common.page_footer()

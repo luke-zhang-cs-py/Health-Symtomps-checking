@@ -69,3 +69,5 @@ st.radio(
     key=f"decision_{who}", on_change=_save_decision, args=(who,),
 )
 common.show_health_report(chosen["report"], key=f"gp_{who}")
+
+common.page_footer()

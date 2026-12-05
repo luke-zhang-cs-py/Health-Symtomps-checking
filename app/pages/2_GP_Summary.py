@@ -124,7 +124,7 @@ with left:
             marker=dict(size=12, symbol="diamond", color=common.OUTCOME_COLORS["baseline"]),
         )
     )
-    fig.add_hline(y=p["baseline_score"] - drop, line_dash="dash", line_color="#dc2626",
+    fig.add_hline(y=p["baseline_score"] - drop, line_dash="dash", line_color="#d4351c",
                   annotation_text=f"Baseline − {drop}", annotation_position="bottom left")
     fig.add_hline(y=absolute, line_dash="dot", line_color="#7f1d1d",
                   annotation_text=f"Absolute threshold ({absolute})", annotation_position="bottom left")
@@ -175,3 +175,5 @@ with st.expander("Full check-in log"):
     log = dec[["date", "scheduled", "score", "outcome", "reasons", "change_from_baseline"]].copy()
     log["scheduled"] = log["scheduled"].map({True: "scheduled", False: "extra"})
     st.dataframe(log, hide_index=True, width="stretch")
+
+common.page_footer()

@@ -156,3 +156,5 @@ if "hc_last_report" in st.session_state:
     st.header("Your report")
     common.show_health_report(st.session_state["hc_last_report"], key="patient")
     st.caption("Your GP practice would see this report on the GP side of this demo (\"Health check reports\").")
+
+common.page_footer()
