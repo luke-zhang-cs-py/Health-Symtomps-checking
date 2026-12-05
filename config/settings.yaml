@@ -137,3 +137,52 @@ simulation:
     n_patients: 5000                      # smaller, so the grid runs in a few seconds
     deterioration_multipliers: [0.5, 0.75, 1.0, 1.5, 2.0]
     response_multipliers: [0.5, 0.75, 1.0, 1.25]
+
+health_check:
+  # Patient health-check survey (waitwatch/health_check.py, "For patients" tab).
+  # Symptoms and the possible-conditions table are in config/conditions.yaml.
+  # ASSUMPTION — unsourced. Every weight below is a design choice so the
+  # prototype can show a 0–100 severity score. Not a validated triage score.
+  #
+  # The severity score is the sum of five parts, each capped at its maximum.
+  # The maximums add up to 100.
+  max_points:
+    pain: 30                 # pain slider 0–10, scaled to 0–30
+    symptoms: 25             # sum of symptom weights (config/conditions.yaml), capped
+    impact: 20               # effect on work and daily life
+    duration: 10             # how long it has been going on
+    risk: 15                 # age, BMI, prior conditions, smoking, alcohol, activity
+  impact_points:
+    none: 0
+    mild: 6
+    moderate: 13
+    severe: 20
+  duration_points:           # longer-lasting problems score a little higher
+    under_1_day: 2
+    1_to_7_days: 4
+    1_to_4_weeks: 6
+    1_to_3_months: 8
+    3_to_12_months: 9
+    over_1_year: 10
+  risk_points:
+    age_65_plus: 4
+    age_80_plus: 6           # replaces age_65_plus, does not add to it
+    bmi_under_18_5: 2
+    bmi_30_plus: 2
+    bmi_40_plus: 4           # replaces bmi_30_plus
+    per_prior_condition: 2
+    max_prior_conditions: 3  # at most this many prior conditions count
+    current_smoker: 3
+    alcohol_over_14_units: 2
+    sedentary: 1
+  red_flag_floor: 80         # any red-flag symptom raises the score to at least this
+  bands:                     # lowest score for each band, checked from the top
+    severe: 75
+    significant: 50
+    moderate: 25
+    mild: 0
+  conditions:
+    top_n: 3
+    min_match: 0.15          # a condition needs this share of its symptom weight to be suggested
+    risk_bonus: 0.10         # each matching risk factor adds this to the match (before capping at 1)
+    duration_mismatch: 0.5   # match is multiplied by this if duration doesn't fit (e.g. a cold lasting a year)
