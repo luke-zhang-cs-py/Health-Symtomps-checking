@@ -52,7 +52,7 @@ def runtime_requirements() -> list[str]:
 
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--base-path", default="/", help='URL path the site is served from, e.g. "/Health-Symtomps-checking/"')
+    parser.add_argument("--base-path", default="/", help='URL path the site is served from, e.g. "/WaitWatch-NI/"')
     parser.add_argument("--out", type=Path, default=OUT, help="output folder (default: _site/)")
     args = parser.parse_args(argv)
     base = "/" + args.base_path.strip().strip("/") + "/" if args.base_path.strip().strip("/") else "/"

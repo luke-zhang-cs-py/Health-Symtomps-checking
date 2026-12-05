@@ -18,7 +18,7 @@ def test_requirements_skip_streamlit_and_pytest():
 
 def test_build_writes_every_file_the_app_needs(tmp_path):
     out = tmp_path / "site"
-    build_site.main(["--base-path", "Health-Symtomps-checking", "--out", str(out)])
+    build_site.main(["--base-path", "WaitWatch-NI", "--out", str(out)])
 
     manifest = json.loads((out / "files.json").read_text(encoding="utf-8"))
     assert manifest["entrypoint"] in manifest["files"]
@@ -28,5 +28,5 @@ def test_build_writes_every_file_the_app_needs(tmp_path):
 
     for page in ("index.html", "404.html"):
         html = (out / page).read_text(encoding="utf-8")
-        assert 'const BASE = "/Health-Symtomps-checking/"' in html
+        assert 'const BASE = "/WaitWatch-NI/"' in html
         assert "__BASE_PATH__" not in html
