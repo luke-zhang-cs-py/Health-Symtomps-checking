@@ -25,7 +25,7 @@ When you source a value, replace the label with the citation (author, title, yea
 
 ## Health check
 
-The patient health-check survey. Full explanation in [`health_check.md`](health_check.md). The symptom weights and the conditions table are in `config/conditions.yaml`.
+Health-check reports on the GP site. Full explanation in [`health_check.md`](health_check.md). The symptom weights and the conditions table are in `config/conditions.yaml`.
 
 | Setting | Value | What it means | Source |
 |---|---|---|---|
@@ -36,6 +36,7 @@ The patient health-check survey. Full explanation in [`health_check.md`](health_
 | `health_check.red_flag_floor` | 80 | Minimum score when any red-flag symptom is reported | ASSUMPTION — unsourced |
 | `health_check.bands` | mild 0, moderate 25, significant 50, severe 75 | Score bands and the advice for each | ASSUMPTION — unsourced |
 | `health_check.conditions` | top 3; min match 0.15; +0.10 per risk factor; ×0.5 if duration doesn't fit | How possible conditions are ranked | ASSUMPTION — unsourced |
+| `health_check.synthetic` | seed 31; 27 generated + 3 hand-written reports; received over 14 days; 25% chance of one unrelated symptom | The synthetic GP inbox | n/a (synthetic demo data) |
 | `conditions.yaml` symptoms and conditions | 47 symptoms (weights 1–10, 8 red flags); 24 conditions | Hand-written lookup table | ASSUMPTION — unsourced. Not validated. TODO: clinician review. |
 
 ## Synthetic population (used by the app pages and the simulation)

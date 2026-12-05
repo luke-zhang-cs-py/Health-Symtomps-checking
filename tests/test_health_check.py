@@ -1,4 +1,4 @@
-"""Health check scoring (waitwatch/health_check.py) and the survey and GP pages that use it."""
+"""Health check scoring (waitwatch/health_check.py), the synthetic GP inbox, and the reports page."""
 
 import sys
 from dataclasses import replace
@@ -91,7 +91,7 @@ def test_top_3_conditions_are_ranked_with_reasons():
     assert len(conds) == HS["conditions"]["top_n"] == 3
     assert conds[0].name == "Flu or COVID-19 (viral infection)"
     assert [c.match for c in conds] == sorted((c.match for c in conds), reverse=True)
-    assert all(c.reasons and c.reasons[0].startswith("You reported") for c in conds)
+    assert all(c.reasons and c.reasons[0].startswith("Patient reported") for c in conds)
 
 
 def test_duration_mismatch_lowers_a_short_lived_condition():
@@ -136,28 +136,39 @@ def test_demo_submissions_score_without_errors():
         assert 0 <= hc.score(a, S).score <= 100
 
 
-def test_survey_page_shows_report_and_gp_page_lists_it():
-    # Start from the router (Home.py) so we can move between the patient and GP tabs in one session.
-    at = AppTest.from_file(str(APP / "Home.py"), default_timeout=60).run()
-    at.switch_page("pages/0_Health_Check.py").run()
-    at.button[0].click().run()  # "Fill in example answers"
-    at.button[1].click().run()  # the form's "See my report"
-    assert not at.exception, [e.value for e in at.exception]
-    assert not at.error, [e.value for e in at.error]
-    assert any(m.label == "Severity score" for m in at.metric)
-    report = at.session_state["hc_last_report"]
-    assert report.score == hc.score(hc.DEMO_SUBMISSIONS[0][1], S).score
+def test_synthetic_inbox_is_seeded_and_valid():
+    subs = hc.synthetic_submissions(S)
+    cfg = HS["synthetic"]
+    assert len(subs) == cfg["n"] + len(hc.DEMO_SUBMISSIONS)
+    assert [x.ref for x in subs] == [x.ref for x in hc.synthetic_submissions(S)]  # same seed, same inbox
+    assert len({x.ref for x in subs}) == len(subs)
+    assert [x.received for x in subs] == sorted((x.received for x in subs), reverse=True)
+    as_of = hc.date.fromisoformat(str(S["synthetic"]["as_of_date"]))
+    for x in subs:
+        assert hc.validate(x.answers) == [], x.ref
+        assert 0 <= (as_of - x.received).days <= cfg["days_back"]
+    reports = [hc.score(x.answers, S) for x in subs]
+    assert any(r.red_flags for r in reports), "the inbox should include red flags to triage"
+    assert len({r.band for r in reports}) >= 3, "the inbox should cover a range of severities"
 
-    # The GP page, in the same session, lists the submitted report.
+
+def test_reports_page_lists_red_flags_first_and_records_decisions():
+    at = AppTest.from_file(str(APP / "Home.py"), default_timeout=60).run()
     at.switch_page("pages/5_Health_Check_Reports.py").run()
     assert not at.exception, [e.value for e in at.exception]
-    patients = list(at.dataframe[0].value["Patient"])
-    assert "Submitted in this session #1" in patients
-    assert patients[0] == "Demo C (synthetic)"  # the only red-flag report is listed first
+    table = at.dataframe[0].value
+    n_red = (table["Red flags"] != "—").sum()
+    assert n_red > 0 and (table["Red flags"].iloc[:n_red] != "—").all()  # red flags come first
+    to_review = int(at.metric[0].value)
+    assert to_review == len(table)
+
+    at.radio(key=f"decision_{table['Ref'].iloc[0]}").set_value("Same-day appointment").run()
+    assert not at.exception, [e.value for e in at.exception]
+    assert int(at.metric[0].value) == to_review - 1
+    assert at.dataframe[0].value["Decision"].iloc[0] == "Same-day appointment"
 
 
-def test_survey_page_rejects_empty_form():
-    at = AppTest.from_file(str(APP / "pages/0_Health_Check.py"), default_timeout=60).run()
-    at.button[1].click().run()  # submit without answering
-    assert any("age" in e.value.lower() for e in at.error)
-    assert "hc_last_report" not in at.session_state
+def test_dashboard_shows_unreviewed_red_flags():
+    at = AppTest.from_file(str(APP / "Home.py"), default_timeout=60).run()
+    assert not at.exception, [e.value for e in at.exception]
+    assert any("red-flag" in e.value for e in at.error)

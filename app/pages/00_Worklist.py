@@ -26,18 +26,18 @@ specs = f1.multiselect(
 include_monitor = f2.toggle("Include 'monitor'", value=False, help="Patients showing early signs of change.")
 include_done = f3.toggle("Show completed", value=False, help="Patients you've already acted on.")
 
-full = common.worklist(data, practice, include_monitor=True, include_done=True)
 wl = common.worklist(data, practice, include_monitor=include_monitor, include_done=include_done)
 if specs and not wl.empty:
     labels = {bank.specialties[k].label["en"].split(" (")[0] for k in specs}
     wl = wl[wl["Specialty"].isin(labels)].reset_index(drop=True)
 
 # --- at a glance ---------------------------------------------------------------
-todo = full[full["Your status"] == "To do"] if not full.empty else full
+# Counts use the same list as the table and the practice dashboard (not yet acted on, "monitor" excluded).
+todo = common.worklist(data, practice)
 count = (lambda label: int((todo["Priority"] == label).sum())) if not todo.empty else (lambda label: 0)
 reports = common.health_reports()
 decisions = st.session_state.get("health_decisions", {})
-urgent_reports = [r for r in reports if r["report"].red_flags and decisions.get(r["who"], "Not reviewed") == "Not reviewed"]
+urgent_reports = [r for r in reports if r["report"].red_flags and decisions.get(r["ref"], "Not reviewed") == "Not reviewed"]
 
 k = st.columns(5)
 k[0].metric("Red flags", count("Urgent: red flag"), help="Told to seek care today. Check they've been seen.")

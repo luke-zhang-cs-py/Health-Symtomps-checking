@@ -1,4 +1,4 @@
-"""Page tests: every page runs, and the main GP and patient workflows work end to end.
+"""Page tests: every page runs, and the main GP workflows work end to end.
 
 Uses Streamlit's built-in AppTest, so no browser or server is needed. Pages
 are opened through app/Home.py (the navigation), exactly as the real app runs.
@@ -10,8 +10,6 @@ from pathlib import Path
 import pytest
 from streamlit.testing.v1 import AppTest
 
-from waitwatch import scoring as sc
-from waitwatch.question_bank import load_question_bank
 from waitwatch.synthetic import generate_multispecialty_dataset
 
 APP = Path(__file__).resolve().parents[1] / "app"
@@ -19,8 +17,6 @@ HOME = str(APP / "Home.py")
 NAV_PAGES = re.findall(r'st\.Page\("([^"]+)"', (APP / "Home.py").read_text(encoding="utf-8"))
 REVIEW = "pages/2_GP_Summary.py"
 WORKLIST = "pages/00_Worklist.py"
-CHECKIN = str(APP / "pages/1_Patient_Checkin.py")
-BANK = load_question_bank()
 
 
 def open_page(page: str) -> AppTest:
@@ -118,36 +114,3 @@ def test_worklist_shows_only_your_practice_and_puts_red_flags_first():
     order = {"Urgent: red flag": 1, "Review: deteriorating": 2, "Check answers": 3, "Monitor": 4}
     ranks = [order[p] for p in table["Priority"]]
     assert ranks == sorted(ranks)
-
-
-# --- patient side (demo tools) ----------------------------------------------------------
-
-
-def test_patient_checkin_submission_reaches_gp_queue():
-    """Answers far worse than before: first a human check (implausible jump), then a flag."""
-    at = AppTest.from_file(CHECKIN, default_timeout=60).run()
-    patient = at.selectbox[1].value  # [0] is specialty, [1] the demo patient
-    n_flags = len(BANK.red_flags_for(at.selectbox[0].value))
-    for radio in at.radio[1 : 1 + n_flags]:  # red flags come first, after the language radio
-        radio.set_value("No")
-    # Then every questionnaire item, in YAML order, at its worst value (all items here are higher_is_worse).
-    for radio, item in zip(at.radio[1 + n_flags :], BANK.items_for(at.selectbox[0].value)):
-        radio.set_value(item.max)
-    button(at, "Send my answers").click().run()
-    assert not at.exception, [e.value for e in at.exception]
-    assert at.info and at.info[-1].value.startswith("Thank you. A member of the team"), [i.value for i in at.info]
-    button(at, "Send my answers").click().run()
-    assert at.warning, "a flag message should be shown"
-    assert any(r["patient_id"] == patient for r in at.session_state["live_checkins"])
-
-
-def test_red_flag_yes_shows_urgent_message_and_skips_questionnaire():
-    at = AppTest.from_file(CHECKIN, default_timeout=60).run()
-    at.radio[1].set_value("Yes").run()  # first red flag question
-    assert any(sc.URGENT_MESSAGE in e.value for e in at.error), "urgent message must show at once"
-    assert not any(b.label == "Send my answers" for b in at.button), "questionnaire is skipped"
-    button(at, "Send this report").click().run()
-    assert not at.exception
-    assert any(sc.URGENT_MESSAGE in e.value for e in at.error)
-    live = at.session_state["live_checkins"]
-    assert len(live) == 1 and any(v is True for k, v in live[0].items() if k.startswith("rf_"))

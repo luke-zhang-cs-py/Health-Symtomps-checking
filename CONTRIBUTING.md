@@ -13,7 +13,7 @@ This is for a hackathon team of 4–6 people with mixed coding experience. If so
 - `main` is protected and **always demo-ready**. Nobody pushes to it directly.
 - Every merge to `main` redeploys the [live demo](https://luke-zhang-cs-py.github.io/Health-Symtomps-checking/) within a couple of minutes (the `pages` workflow), so a broken `main` means a broken demo.
 - Do all work on a feature branch named `feature/<page-or-module>`, for example:
-  - `feature/patient-checkin`
+  - `feature/health-check-reports`
   - `feature/gp-summary`
   - `feature/equity-dashboard`
   - `feature/simulation`
@@ -46,11 +46,11 @@ Then open a Pull Request (PR) on GitHub.
 
 | Area | Files | Owner |
 |---|---|---|
-| Patient page + question bank | `app/pages/1_Patient_Checkin.py`, `config/questionnaire.yaml` | _name_ |
-| GP worklist + patient review | `app/pages/00_Worklist.py`, `app/pages/2_GP_Summary.py`, `app/pages/6_Activity_Log.py`, `waitwatch/advocacy.py` | _name_ |
+| Question bank | `config/questionnaire.yaml`, `docs/questionnaire_design.md` | _name_ |
+| Waiting-list worklist + patient review | `app/pages/00_Worklist.py`, `app/pages/2_GP_Summary.py`, `app/pages/6_Activity_Log.py`, `waitwatch/advocacy.py` | _name_ |
 | Equity dashboard | `app/pages/3_Equity_Dashboard.py` | _name_ |
 | Simulation | `app/pages/4_Simulation.py`, `waitwatch/simulation.py` | _name_ |
-| Health check | `app/pages/0_Health_Check.py`, `app/pages/5_Health_Check_Reports.py`, `waitwatch/health_check.py`, `config/conditions.yaml` | _name_ |
+| Health check reports | `app/pages/5_Health_Check_Reports.py`, `waitwatch/health_check.py`, `config/conditions.yaml` | _name_ |
 | Docs / pitch | `README.md`, `docs/`, `app/Home.py`, `app/overview.py` | _name_ |
 
 Core logic (`waitwatch/scoring.py`, `waitwatch/question_bank.py`, `waitwatch/synthetic.py`, `waitwatch/flagging.py`, `config/settings.yaml`) is shared. Changes there need a reviewer who isn't the author **and** a heads-up in the team chat, because every page depends on it.
