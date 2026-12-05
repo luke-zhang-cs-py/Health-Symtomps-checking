@@ -25,7 +25,7 @@ When you source a value, replace the label with the citation (author, title, yea
 
 ## Health check
 
-Health-check reports on the GP site. Full explanation in [`health_check.md`](health_check.md). The symptom weights and the conditions table are in `config/conditions.yaml`.
+The patient health check and the GP health-check inbox. Full explanation in [`health_check.md`](health_check.md). The symptom weights and the conditions table are in `config/conditions.yaml`.
 
 | Setting | Value | What it means | Source |
 |---|---|---|---|

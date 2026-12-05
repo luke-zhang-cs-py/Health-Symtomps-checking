@@ -14,13 +14,14 @@ from __future__ import annotations
 import streamlit as st
 
 SERVICE_NAME = "WaitWatch NI"
-SERVICE_TAGLINE = "For GP practices · Northern Ireland"
+SERVICE_TAGLINE = "Health and care while you wait · Northern Ireland"
 SOURCE_URL = "https://github.com/luke-zhang-cs-py/Health-Symtomps-checking"
 
 # Colours (kept in one place so charts and CSS agree)
 BLUE_DARK = "#0b2a4a"  # header
 BLUE = "#1d70b8"  # links, accents
 GREEN = "#00703c"  # primary buttons
+PURPLE = "#4c2c92"  # the GP section on the start page
 TEXT = "#0b0c0c"
 GREY_BG = "#f3f2f1"
 GREY_BORDER = "#b1b4b6"
@@ -111,15 +112,53 @@ a:focus, button:focus-visible, [role="radio"]:focus-visible, input:focus {{
   background: {GREY_BG} !important; color: {TEXT} !important; box-shadow: 0 2px 0 #929191 !important;
 }}
 
-/* Start button: a page link inside st.container(key="start") */
-.st-key-start [data-testid="stPageLink"] a {{
+/* Start button: a page link inside st.container(key="start"), or any key that begins with "start".
+   Never write an angle bracket in this CSS: Streamlit's HTML sanitiser drops the whole style block. */
+[class*="st-key-start"] [data-testid="stPageLink"] a {{
   display: inline-flex; background: {GREEN}; box-shadow: 0 2px 0 #002d18; padding: .6rem 1.2rem; border-radius: 0;
   text-decoration: none !important;
 }}
-.st-key-start [data-testid="stPageLink"] a span, .st-key-start [data-testid="stPageLink"] a p {{
-  color: #fff !important; font-size: 1.3rem !important; font-weight: 700;
+[class*="st-key-start"] [data-testid="stPageLink"] a span, [class*="st-key-start"] [data-testid="stPageLink"] a p {{
+  color: #fff !important; font-size: 1.3rem !important; font-weight: 700; text-decoration: none !important;
 }}
-.st-key-start [data-testid="stPageLink"] a:hover {{ background: #005a30; }}
+[class*="st-key-start"] [data-testid="stPageLink"] a:hover {{ background: #005a30 !important; }}
+
+/* ---- landing page: "choose your section" boxes and the three marked sections ---- */
+/* Each section has its own colour: patients blue, GPs purple, open statistics black. */
+.door-patient, .zone-patient, .st-key-zone_patients {{ --zone: {BLUE}; }}
+.door-gp, .zone-gp, .st-key-zone_gps {{ --zone: {PURPLE}; }}
+.door-stats, .zone-stats, .st-key-zone_stats {{ --zone: {TEXT}; }}
+.doors {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 1.25rem; margin: .5rem 0 1rem; }}
+.doors a.door {{
+  display: flex; flex-direction: column; gap: .55rem; padding: 1.1rem 1.25rem 1.3rem; background: #fff;
+  border: 2px solid {GREY_BORDER}; border-top: 10px solid var(--zone); color: {TEXT} !important; text-decoration: none !important;
+}}
+.doors a.door:hover {{ border-color: var(--zone); background: {GREY_BG}; }}
+.door-tag {{ font-size: .95rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--zone); }}
+.door-title {{ font-size: 1.5rem; font-weight: 700; line-height: 1.2; }}
+.door-text {{ font-size: 1.08rem; line-height: 1.45; }}
+.door-go {{ margin-top: auto; padding-top: .35rem; font-size: 1.15rem; font-weight: 700; color: {BLUE}; text-decoration: underline; }}
+.doors a.door:focus .door-go, .doors a.door:focus .door-tag {{ color: {TEXT}; }}
+
+.zone-banner {{ background: var(--zone); color: #fff; margin: 2.5rem 0 0; padding: 1.25rem 1.5rem 1.4rem; scroll-margin-top: 5.5rem; }}
+.zone-banner h2 {{ color: #fff !important; margin: .5rem 0 .35rem; padding: 0; }}
+.zone-banner p {{ color: #fff; font-size: 1.2rem; line-height: 1.4; margin: 0; max-width: 54rem; }}
+.zone-tag {{
+  display: inline-block; background: #fff; color: var(--zone); font-weight: 700; font-size: .95rem;
+  text-transform: uppercase; letter-spacing: .05em; padding: .2rem .55rem;
+}}
+.st-key-zone_patients, .st-key-zone_gps, .st-key-zone_stats {{ border-left: 10px solid var(--zone); padding: 1.25rem 0 1.75rem 1.5rem; }}
+.task-need {{ display: inline-block; background: var(--zone, {BLUE}); color: #fff; font-weight: 700; font-size: 1rem; padding: .15rem .55rem; }}
+.st-key-task_symptoms, .st-key-task_waiting {{ background: {GREY_BG}; border-top: 5px solid {BLUE}; padding: 1rem 1.25rem 1.25rem; height: 100%; }}
+.st-key-zone_gps [class*="st-key-card"], .st-key-zone_gps [data-testid="stMetric"] {{ border-top-color: {PURPLE}; }}
+.stDownloadButton button {{ min-height: 3rem; border-radius: 0 !important; }}
+.stDownloadButton button p {{ font-size: 1.15rem !important; font-weight: 700; }}
+.st-key-zone_gps [class*="st-key-card"] .task-need {{ margin-bottom: .25rem; }}
+[class*="st-key-card"] [data-testid="stPageLink"] a, [class*="st-key-card"] [data-testid="stPageLink"] a * {{
+  white-space: normal !important; overflow: visible !important; text-overflow: clip !important; max-width: 100%;
+}}
+.st-key-never_box {{ border: 3px solid {TEXT}; padding: .75rem 1.25rem 1rem; }}
+.st-key-help_box {{ border-left: 10px solid #d4351c; background: #fdf4f2; padding: .75rem 1.25rem; margin: .5rem 0; }}
 
 /* Link cards on the home page: page links inside st.container(key="cards...") */
 [class*="st-key-card"] {{ border-top: 5px solid {BLUE}; background: {GREY_BG}; padding: 1rem 1.1rem 1.1rem; height: 100%; }}
@@ -247,7 +286,7 @@ hr {{ border-color: {GREY_BORDER} !important; }}
   background: rgba(255, 255, 255, .14) !important;
 }}
 [data-testid="stHeader"] [data-testid="stTopNavLink"]:hover *, [data-testid="stHeader"] [data-testid="stTopNavSection"]:hover * {{ text-decoration: underline; }}
-/* Drop-down lists, used if the navigation is ever grouped into sections again */
+/* The drop-down lists that open from "For patients" / "For GPs" */
 [data-testid="stTopNavPopover"] {{ border-radius: 0 !important; border: 2px solid {TEXT}; padding: .25rem 0; }}
 [data-testid="stTopNavDropdownLink"] {{ min-height: 3rem; padding: .5rem 1.1rem !important; border-radius: 0 !important; display: flex; align-items: center; }}
 [data-testid="stTopNavDropdownLink"] p {{ font-size: 1.15rem !important; color: {BLUE} !important; text-decoration: underline; }}
@@ -266,6 +305,8 @@ hr {{ border-color: {GREY_BORDER} !important; }}
   [data-testid="stTab"] {{ padding: .6rem .7rem !important; }}
   [data-testid="stTab"] p {{ font-size: 1rem !important; }}
   .gov-header .mark {{ width: 36px; height: 36px; }}
+  .st-key-zone_patients, .st-key-zone_gps, .st-key-zone_stats {{ border-left-width: 6px; padding-left: .75rem; }}
+  .zone-banner {{ padding: 1rem; }}
 }}
 </style>
 """
@@ -282,8 +323,8 @@ def header(lead: str | None = None) -> None:
 </div>
 <div class="gov-phase">
   <span class="badge">Prototype</span>
-  <span>This is a student hackathon prototype for GP practices, <strong>not an official government or Health and
-  Social Care (HSC) service</strong>. All patient data is synthetic. Do not enter real patient details.</span>
+  <span>This is a student hackathon prototype, <strong>not an official government or Health and Social Care (HSC)
+  service</strong>. All data is synthetic. Do not enter real personal or medical details.</span>
 </div>
 """
     )
@@ -296,17 +337,20 @@ def footer() -> None:
 <div class="gov-footer" role="contentinfo">
   <div class="cols">
     <div class="urgent">
-      <h2>Clinical safety</h2>
-      <p>Scores, flags and possible conditions support clinical judgement. They do not replace it, and they are
-      not a diagnosis.</p>
-      <p>A flag never changes anyone's place on a waiting list.</p>
-      <p>Signposting for patients: <strong>999</strong> in an emergency; Lifeline <strong>0808 808 8000</strong>;
-      Samaritans <strong>116 123</strong>.</p>
+      <h2>Get help now</h2>
+      <p><strong>In an emergency, call 999.</strong></p>
+      <p>If you need medical help that can't wait, contact your GP practice. When it is closed, contact your
+      GP out-of-hours service.</p>
+      <p>Feeling in distress or despair? Call Lifeline free on <strong>0808 808 8000</strong>, or Samaritans on
+      <strong>116 123</strong>, any time.</p>
     </div>
     <div>
       <h2>About this prototype</h2>
-      <p>{SERVICE_NAME} shows how a GP practice could triage patients' health checks and keep watch over
-      patients on hospital waiting lists, using simple rules anyone can read.</p>
+      <p>{SERVICE_NAME} shows how patients could check their symptoms and tell the health service how they are
+      while they wait for treatment, and how a GP practice could triage what comes in, using simple rules anyone
+      can read.</p>
+      <p><strong>For clinicians:</strong> scores, flags and possible conditions support clinical judgement. They do
+      not replace it, and they are not a diagnosis. A flag never changes anyone's place on a waiting list.</p>
       <p>Every number on this site is synthetic or a placeholder.</p>
     </div>
     <div>
