@@ -124,7 +124,7 @@ with left:
             marker=dict(size=12, symbol="diamond", color=common.OUTCOME_COLORS["baseline"]),
         )
     )
-    fig.add_hline(y=p["baseline_score"] - drop, line_dash="dash", line_color="#d4351c",
+    fig.add_hline(y=p["baseline_score"] - drop, line_dash="dash", line_color="#ca3535",
                   annotation_text=f"Baseline − {drop}", annotation_position="bottom left")
     fig.add_hline(y=absolute, line_dash="dot", line_color="#7f1d1d",
                   annotation_text=f"Absolute threshold ({absolute})", annotation_position="bottom left")
@@ -132,7 +132,8 @@ with left:
         fig.add_vline(x=d, line_color="#e2e8f0", line_width=1)
     fig.update_yaxes(range=[0, 48], title="Function score (0–48, higher = better)")
     fig.update_xaxes(title=None)
-    st.plotly_chart(common.label_chart(fig, "Score trend (faint vertical lines = missed check-ins)"), width="stretch")
+    st.plotly_chart(common.label_chart(fig, "Score trend"), width="stretch")
+    st.caption("Faint vertical lines are missed check-ins.")
 
 with right:
     st.markdown("**Item answers: baseline vs latest** (4 = no difficulty)")

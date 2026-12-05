@@ -67,7 +67,7 @@ app/
   Home.py                    entry point: the top navigation (every page is for GP practices)
   overview.py                practice dashboard: what's waiting, links to each tool
   common.py                  shared page helpers (data, chart labels, health-check report)
-  govstyle.py                public-sector look: header, phase banner, footer, CSS
+  govstyle.py                GOV.UK Design System look: header, navigation, phase banner, footer, CSS
   pages/5_Health_Check_Reports.py  health-check inbox, red flags first, with decisions
   pages/2_GP_Summary.py      waiting-list flags: one page per flagged patient
   pages/3_Equity_Dashboard.py
@@ -98,7 +98,7 @@ data/                        generated files (gitignored except data/sample/)
 - **Placeholder questionnaire.** It is *not* the Oxford Hip/Knee Score (licensed). To swap it, follow the steps at the top of `waitwatch/questionnaire.py`.
 - **No LLM.** If one is ever added, it may only rewrite or translate the GP summary, behind a toggle, labelled "AI-generated — check before use".
 - **Every chart is labelled** "Synthetic data — illustrative only".
-- **Looks like a public health service, says it isn't one.** `app/govstyle.py` gives every page a UK public-sector style (service header, prototype phase banner, green start button, footer with 999 and Lifeline numbers). It uses no real government logo, crest or typeface, and every page states that this is not an official government or HSC service.
+- **Built to the GOV.UK Design System, says it isn't a government service.** `app/govstyle.py` matches the GOV.UK Design System (2025 refresh) element by element: header and service navigation, phase banner, type scale, colours, 960px layout, buttons, radios, inputs, inset and warning text, details, tables, tags and footer, at desktop and mobile sizes. It does not use the crown, the GOV.UK name or the GDS Transport typeface, which are reserved for real government services, and every page states that this is not an official government or HSC service.
 
 ## Team workflow
 

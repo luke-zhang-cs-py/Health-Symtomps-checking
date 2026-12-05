@@ -34,16 +34,16 @@ SYNTHETIC_LABEL = "Synthetic data — illustrative only"
 
 # Restrained palette used on every page
 COLOR_ON = "#1d70b8"  # check-ins ON / primary
-COLOR_OFF = "#b1b4b6"  # check-ins OFF / secondary
+COLOR_OFF = "#a8a8a8"  # check-ins OFF / secondary
 OUTCOME_COLORS = {
-    fl.FLAG: "#d4351c",
+    fl.FLAG: "#ca3535",
     fl.HUMAN_REVIEW: "#f47738",
     fl.NO_ACTION: "#1d70b8",
     "baseline": "#0b0c0c",
 }
 STATUS_COLORS = {
-    fl.REVIEW_PENDING: "#b1b4b6",
-    fl.REVIEW_CONFIRMED: "#d4351c",
+    fl.REVIEW_PENDING: "#a8a8a8",
+    fl.REVIEW_CONFIRMED: "#ca3535",
     fl.REVIEW_NOT_CONFIRMED: "#1d70b8",
 }
 
@@ -198,7 +198,7 @@ def show_health_report(r: hc.Report, key: str) -> None:
     c1, c2 = st.columns([1, 2])
     with c1:
         st.metric("Severity score", f"{r.score}/100")
-        st.markdown(f":{BAND_COLOR[r.band]}-badge[{hc.BAND_LABELS[r.band]}]")
+        st.html(govstyle.tag(hc.BAND_LABELS[r.band], BAND_COLOR[r.band]))
         st.progress(r.score / 100)
     with c2:
         BAND_STYLE[r.band](f"**{hc.BAND_LABELS[r.band]}. Suggested action:** {r.advice}")

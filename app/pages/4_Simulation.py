@@ -47,7 +47,7 @@ overall = summary.iloc[-1]
 by_q = summary.iloc[:-1]
 
 # --- headline --------------------------------------------------------------
-k = st.columns(5)
+k = st.columns(3) + st.columns(3)  # two rows, so labels never break mid-word
 k[0].metric("Truly deteriorated", f"{int(overall['truly_deteriorated']):,}",
             help="True score fell by at least the drop threshold while waiting.")
 k[1].metric("Flagged by check-ins", f"{overall['pct_flagged']:.0f}%")

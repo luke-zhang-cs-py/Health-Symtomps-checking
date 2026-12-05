@@ -7,13 +7,15 @@ backgroundColor = "#ffffff"
 secondaryBackgroundColor = "#f3f2f1"
 textColor = "#0b0c0c"
 font = "sans serif"
-# Larger, clearer UI: 18px base text (Streamlit's default is 16px), square corners,
-# and dark borders on every input so fields are easy to see.
-baseFontSize = 18
+# GOV.UK Design System values (see app/govstyle.py): 19px body text, square corners,
+# #cecece borders and the 2025 link colour.
+baseFontSize = 19
 baseRadius = "none"
 showWidgetBorder = true
-borderColor = "#505a5f"
-linkColor = "#1d70b8"
+borderColor = "#cecece"
+linkColor = "#1a65a6"
+dataframeHeaderBackgroundColor = "#f3f3f3"
+dataframeBorderColor = "#cecece"
 
 [client]
 toolbarMode = "minimal"
